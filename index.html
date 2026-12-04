@@ -1,0 +1,2422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Biodiversity Loss in the Asia-Pacific | Environmental Science Final PIT</title>
+
+  <!-- Editorial Typography with System Fallbacks -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- D3.js v7 & TopoJSON for Interactive Pacific-Centered World Map -->
+  <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
+
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS & BASE STYLES
+       ========================================================================== */
+    :root {
+      --forest-deep: #0b2922;
+      --forest-mid: #123c32;
+      --ocean-teal: #0f4c45;
+      --teal-accent: #1b6d62;
+      --coral-accent: #d95340;
+      --coral-hover: #be4230;
+      --amber-gold: #d49424;
+      --amber-soft: #fdf5e4;
+      --parchment-bg: #f7f4ec;
+      --parchment-alt: #efeae0;
+      --card-white: #ffffff;
+      --text-primary: #142621;
+      --text-secondary: #485b55;
+      --text-muted: #697c76;
+      --border-warm: #dfd9cc;
+      --shadow-sm: 0 3px 10px rgba(11, 41, 34, 0.06);
+      --shadow-md: 0 12px 32px rgba(11, 41, 34, 0.09);
+      --shadow-lg: 0 22px 48px rgba(11, 41, 34, 0.16);
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --radius-lg: 22px;
+      --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-serif: 'Playfair Display', Georgia, 'Times New Roman', serif;
+      --transition: all 0.25s cubic-bezier(0.25, 0.8, 0.25, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; font-size: 16px; }
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--parchment-bg);
+      color: var(--text-primary);
+      line-height: 1.65;
+      overflow-x: hidden;
+    }
+    h1, h2, h3, h4 { font-family: var(--font-serif); line-height: 1.2; color: var(--forest-deep); }
+    a { color: inherit; text-decoration: none; }
+    button { font-family: var(--font-sans); cursor: pointer; border: none; background: none; }
+    img { max-width: 100%; display: block; }
+
+    .container { width: 100%; max-width: 1180px; margin: 0 auto; padding: 0 1.25rem; }
+    .section { padding: 5rem 0; scroll-margin-top: 84px; }
+    .section-alt { background-color: var(--parchment-alt); }
+    .section-dark {
+      background: linear-gradient(150deg, #08201a 0%, var(--forest-deep) 52%, var(--ocean-teal) 100%);
+      color: #edf4f1;
+    }
+    .section-dark h2, .section-dark h3, .section-dark h4 { color: #ffffff; }
+
+    .section-header { max-width: 760px; margin-bottom: 2.6rem; }
+    .section-eyebrow {
+      display: inline-flex; align-items: center; gap: 0.45rem;
+      font-size: 0.76rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase;
+      color: var(--ocean-teal); background: rgba(15, 76, 69, 0.1);
+      padding: 0.36rem 0.85rem; border-radius: 999px; margin-bottom: 0.8rem;
+    }
+    .section-dark .section-eyebrow { color: #f6cf7f; background: rgba(212, 148, 36, 0.22); }
+    .section-title { font-size: clamp(1.85rem, 3.6vw, 2.7rem); margin-bottom: 0.75rem; letter-spacing: -0.015em; }
+    .section-subtitle { font-size: 1.02rem; color: var(--text-secondary); }
+    .section-dark .section-subtitle { color: #c9ddd7; }
+
+    /* ==========================================================================
+       2. SCROLL PROGRESS, STICKY NAVBAR & FLOATING BACK-TO-TOP
+       ========================================================================== */
+    .scroll-progress-wrap {
+      position: fixed; top: 0; left: 0; width: 100%; height: 4px;
+      background: rgba(11, 41, 34, 0.18); z-index: 1200;
+    }
+    .scroll-progress-bar {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--amber-gold), var(--coral-accent));
+      transition: width 0.08s linear;
+    }
+
+    .navbar {
+      position: sticky; top: 0; z-index: 1000;
+      background: rgba(11, 41, 34, 0.92);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 0.82rem 0;
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+    .brand { display: flex; align-items: center; gap: 0.65rem; color: #ffffff; font-weight: 800; font-size: 0.96rem; }
+    .brand-icon {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--amber-gold), var(--coral-accent));
+      display: grid; place-items: center; flex-shrink: 0;
+    }
+    .nav-links { display: flex; align-items: center; gap: 0.22rem; list-style: none; }
+    .nav-link {
+      color: #d3e4df; font-size: 0.84rem; font-weight: 600;
+      padding: 0.45rem 0.74rem; border-radius: 999px; transition: var(--transition);
+    }
+    .nav-link:hover, .nav-link.active { color: #ffffff; background: rgba(255, 255, 255, 0.14); }
+    .nav-link.active { box-shadow: inset 0 0 0 1px rgba(246, 207, 127, 0.55); }
+    .mobile-toggle {
+      display: none; color: #ffffff; padding: 0.45rem;
+      border-radius: 10px; background: rgba(255, 255, 255, 0.12);
+    }
+
+    .floating-top-btn {
+      position: fixed; right: 1.35rem; bottom: 1.35rem; z-index: 1100;
+      width: 48px; height: 48px; border-radius: 50%;
+      background: var(--coral-accent); color: #ffffff;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      box-shadow: 0 10px 26px rgba(11, 41, 34, 0.35);
+      font-size: 1.25rem; font-weight: 800;
+      display: grid; place-items: center;
+      opacity: 0; visibility: hidden; transform: translateY(14px);
+      transition: var(--transition);
+    }
+    .floating-top-btn.visible { opacity: 1; visibility: visible; transform: translateY(0); }
+    .floating-top-btn:hover { background: var(--forest-deep); border-color: #f6cf7f; transform: translateY(-3px); }
+
+    /* ==========================================================================
+       3. HERO SECTION (FADED SLIDESHOW + 2x2 PHOTO COLLAGE)
+       ========================================================================== */
+    .hero { position: relative; background-color: var(--forest-deep); color: #ffffff; padding: 5.2rem 0 4.6rem; overflow: hidden; }
+    .hero-slideshow { position: absolute; inset: 0; z-index: 0; overflow: hidden; }
+    .hero-slide {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      object-fit: cover; object-position: center;
+      opacity: 0; transform: scale(1);
+      transition: opacity 1.5s ease-in-out, transform 6.5s ease-out;
+      will-change: opacity, transform;
+    }
+    .hero-slide.active { opacity: 1; transform: scale(1.07); }
+    .hero-bg-overlay {
+      position: absolute; inset: 0; z-index: 1;
+      background: linear-gradient(155deg, rgba(7, 29, 24, 0.82) 0%, rgba(11, 41, 34, 0.72) 50%, rgba(15, 76, 69, 0.78) 100%);
+    }
+    .hero > .container { position: relative; z-index: 2; }
+    .hero-slide-dots {
+      position: absolute; right: 1.5rem; bottom: 1.1rem; z-index: 3;
+      display: flex; align-items: center; gap: 0.45rem;
+      background: rgba(7, 29, 24, 0.56); border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 0.38rem 0.65rem; border-radius: 999px; backdrop-filter: blur(6px);
+    }
+    .hero-slide-dot { width: 9px; height: 9px; border-radius: 999px; background: rgba(255, 255, 255, 0.42); transition: var(--transition); }
+    .hero-slide-dot:hover { background: rgba(255, 255, 255, 0.85); }
+    .hero-slide-dot.active { width: 24px; background: #f6cf7f; }
+
+    .hero-grid { display: grid; grid-template-columns: 1.18fr 0.82fr; gap: 2.4rem; align-items: center; }
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      background: rgba(7, 29, 24, 0.58); border: 1px solid rgba(255, 255, 255, 0.26);
+      color: #f8da91; font-size: 0.74rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+      padding: 0.42rem 0.95rem; border-radius: 999px; margin-bottom: 1.25rem; backdrop-filter: blur(6px);
+    }
+    .hero-badge-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--coral-accent); box-shadow: 0 0 0 4px rgba(217, 83, 64, 0.35); flex-shrink: 0; }
+    .hero h1 { color: #ffffff; font-size: clamp(2.3rem, 5vw, 3.8rem); font-weight: 800; margin-bottom: 1.1rem; letter-spacing: -0.02em; text-shadow: 0 4px 20px rgba(0, 0, 0, 0.35); }
+    .hero h1 span { color: #f6cf7f; }
+    .hero-subtitle { font-size: 1.05rem; color: #e4f0ec; max-width: 600px; margin-bottom: 1.85rem; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.3); }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 0.8rem; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 0.48rem;
+      padding: 0.84rem 1.48rem; border-radius: 999px; font-weight: 700; font-size: 0.91rem; transition: var(--transition);
+    }
+    .btn-primary { background: var(--coral-accent); color: #ffffff; box-shadow: 0 8px 22px rgba(217, 83, 64, 0.4); }
+    .btn-primary:hover { background: var(--coral-hover); transform: translateY(-2px); }
+    .btn-secondary { background: rgba(11, 41, 34, 0.55); color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.32); backdrop-filter: blur(6px); }
+    .btn-secondary:hover { background: rgba(255, 255, 255, 0.22); transform: translateY(-2px); }
+
+    /* 2x2 Hero Photo Collage */
+    .hero-photo-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.85rem; }
+    .hero-photo-tile {
+      position: relative; aspect-ratio: 4 / 3; border-radius: var(--radius-md);
+      overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.28);
+      background: rgba(8, 32, 26, 0.65); box-shadow: 0 14px 32px rgba(0, 0, 0, 0.32);
+      cursor: zoom-in; transition: var(--transition);
+    }
+    .hero-photo-tile:hover { transform: translateY(-3px); border-color: #f6cf7f; box-shadow: 0 18px 38px rgba(0, 0, 0, 0.45); }
+    .hero-photo-tile img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+    .hero-photo-tile:hover img { transform: scale(1.07); }
+    .hero-photo-tile::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgba(7, 29, 24, 0.72) 0%, transparent 50%); pointer-events: none; }
+    .hero-photo-pill {
+      position: absolute; left: 0.6rem; bottom: 0.6rem; z-index: 2;
+      background: rgba(7, 29, 24, 0.8); color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 0.24rem 0.62rem; border-radius: 999px; font-size: 0.71rem; font-weight: 700;
+      backdrop-filter: blur(6px); pointer-events: none;
+    }
+
+    .hero-stats-strip {
+      margin-top: 3.1rem; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.15rem;
+      padding-top: 1.75rem; border-top: 1px solid rgba(255, 255, 255, 0.22);
+    }
+    .hero-stat-item { display: flex; align-items: center; gap: 0.85rem; }
+    .hero-stat-num { font-family: var(--font-serif); font-size: 1.72rem; font-weight: 800; color: #f6cf7f; line-height: 1; flex-shrink: 0; }
+    .hero-stat-label { font-size: 0.84rem; color: #dcebe6; }
+
+    /* ==========================================================================
+       4. SHARED EDITORIAL PHOTO CARDS & ZOOM TRIGGERS
+       ========================================================================== */
+    .photo-feature-card {
+      background: var(--card-white); border: 1px solid var(--border-warm);
+      border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-md); transition: var(--transition);
+    }
+    .section-dark .photo-feature-card {
+      background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.18); box-shadow: 0 18px 40px rgba(0, 0, 0, 0.26);
+    }
+    .photo-figure { margin: 0; }
+    .photo-frame { position: relative; overflow: hidden; cursor: zoom-in; background: #102a24; }
+    .photo-frame img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+    .photo-frame.contain-mode { background: #f8f6f0; padding: 0.85rem; display: flex; align-items: center; justify-content: center; }
+    .photo-frame.contain-mode img { object-fit: contain; max-height: 360px; width: 100%; border-radius: 10px; }
+    .photo-frame.report-cover { background: #f3efe4; padding: 1.1rem; display: flex; align-items: center; justify-content: center; min-height: 300px; }
+    .photo-frame.report-cover img { object-fit: contain; max-height: 340px; width: auto; border-radius: 8px; box-shadow: 0 12px 28px rgba(11, 41, 34, 0.2); }
+    .photo-frame:hover img { transform: scale(1.03); }
+    .zoom-pill {
+      position: absolute; right: 0.85rem; bottom: 0.85rem;
+      display: inline-flex; align-items: center; gap: 0.35rem;
+      background: rgba(11, 41, 34, 0.88); color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.26);
+      padding: 0.4rem 0.82rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700;
+      backdrop-filter: blur(6px); pointer-events: none; transition: var(--transition);
+    }
+    .photo-frame:hover .zoom-pill { background: var(--coral-accent); }
+    .photo-caption-box { padding: 1.3rem 1.45rem 1.4rem; }
+    .photo-kicker { display: inline-block; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase; color: var(--coral-accent); margin-bottom: 0.32rem; }
+    .section-dark .photo-kicker { color: #f6cf7f; }
+    .photo-caption-title { font-family: var(--font-serif); font-size: 1.2rem; font-weight: 700; color: var(--forest-deep); margin-bottom: 0.42rem; }
+    .section-dark .photo-caption-title { color: #ffffff; }
+    .photo-caption-text { font-size: 0.88rem; color: var(--text-secondary); margin-bottom: 0.7rem; }
+    .section-dark .photo-caption-text { color: #d2e4df; }
+    .photo-credit { font-size: 0.75rem; font-weight: 600; color: var(--text-muted); padding-top: 0.6rem; border-top: 1px solid var(--border-warm); }
+    .section-dark .photo-credit { color: #a9c7bf; border-top-color: rgba(255, 255, 255, 0.14); }
+
+    /* ==========================================================================
+       5. SECTION 2 — REGIONAL SNAPSHOT DASHBOARD
+       ========================================================================== */
+    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.25rem; margin-bottom: 2.25rem; }
+    .stat-card {
+      background: var(--card-white); border: 1px solid var(--border-warm); border-radius: var(--radius-md);
+      padding: 1.45rem; box-shadow: var(--shadow-sm); transition: var(--transition); position: relative; overflow: hidden;
+    }
+    .stat-card::before { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 4px; background: var(--ocean-teal); }
+    .stat-card.accent-coral::before { background: var(--coral-accent); }
+    .stat-card.accent-amber::before { background: var(--amber-gold); }
+    .stat-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-md); }
+    .stat-value { font-family: var(--font-serif); font-size: 2.3rem; font-weight: 800; color: var(--forest-deep); margin-bottom: 0.3rem; line-height: 1.08; }
+    .stat-card.accent-coral .stat-value { color: var(--coral-accent); }
+    .stat-title { font-weight: 800; font-size: 0.93rem; margin-bottom: 0.35rem; color: var(--text-primary); }
+    .stat-desc { font-size: 0.82rem; color: var(--text-secondary); }
+
+    .chart-card { background: var(--card-white); border: 1px solid var(--border-warm); border-radius: var(--radius-lg); padding: 1.9rem; box-shadow: var(--shadow-sm); }
+    .chart-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.6rem; }
+    .chart-toggle-group { display: inline-flex; background: var(--parchment-alt); padding: 0.28rem; border-radius: 999px; gap: 0.25rem; }
+    .chart-toggle-btn { padding: 0.48rem 1.1rem; border-radius: 999px; font-size: 0.84rem; font-weight: 700; color: var(--text-secondary); transition: var(--transition); }
+    .chart-toggle-btn.active { background: var(--forest-deep); color: #ffffff; box-shadow: 0 4px 12px rgba(11, 41, 34, 0.22); }
+    .bar-chart-list { display: flex; flex-direction: column; gap: 1.1rem; }
+    .bar-row { display: grid; grid-template-columns: 230px 1fr 66px; align-items: center; gap: 1rem; }
+    .bar-label { font-weight: 700; font-size: 0.9rem; color: var(--text-primary); }
+    .bar-track { height: 24px; background: var(--parchment-alt); border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; width: 0%; border-radius: 999px; transition: width 0.75s cubic-bezier(0.22, 1, 0.36, 1); }
+    .bar-val { font-weight: 800; font-size: 0.93rem; text-align: right; color: var(--coral-accent); }
+    .chart-footnote { margin-top: 1.25rem; font-size: 0.79rem; color: var(--text-muted); }
+
+    /* ==========================================================================
+       6. SECTION 3 — INTERACTIVE WORLD MAP OF ASIA-PACIFIC
+       ========================================================================== */
+    .map-controls-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.85rem; margin-bottom: 1.2rem; }
+    .map-btn-group { display: flex; flex-wrap: wrap; align-items: center; gap: 0.48rem; }
+    .map-ctrl-btn {
+      display: inline-flex; align-items: center; gap: 0.35rem;
+      padding: 0.52rem 0.95rem; border-radius: 999px; font-size: 0.81rem; font-weight: 700;
+      background: var(--card-white); color: var(--text-secondary); border: 1px solid var(--border-warm); transition: var(--transition);
+    }
+    .map-ctrl-btn:hover { border-color: var(--ocean-teal); color: var(--ocean-teal); }
+    .map-ctrl-btn.active { background: var(--forest-deep); color: #ffffff; border-color: var(--forest-deep); box-shadow: 0 4px 12px rgba(11, 41, 34, 0.2); }
+    .map-ctrl-btn.pill-gold.active { background: var(--amber-gold); color: #0b2922; border-color: var(--amber-gold); }
+    .map-ctrl-btn.icon-only { width: 36px; height: 36px; padding: 0; justify-content: center; font-size: 1rem; }
+
+    .map-stage-grid { display: grid; grid-template-columns: 1.55fr 0.85fr; gap: 1.5rem; align-items: stretch; }
+    .map-canvas-card {
+      background: #072226; border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-lg);
+      display: flex; flex-direction: column;
+    }
+    .map-canvas-wrap {
+      position: relative; width: 100%; aspect-ratio: 16 / 10; min-height: 360px;
+      background: radial-gradient(circle at 50% 48%, #0d3a40 0%, #072226 70%, #05181b 100%);
+      overflow: hidden; cursor: grab;
+    }
+    .map-canvas-wrap:active { cursor: grabbing; }
+    .map-canvas-wrap svg { width: 100%; height: 100%; display: block; }
+    .map-country { transition: fill 0.2s ease, filter 0.2s ease; }
+    .map-country:hover { filter: brightness(1.18); }
+
+    .map-tooltip {
+      position: absolute; pointer-events: none; z-index: 20;
+      background: rgba(7, 25, 21, 0.95); color: #ffffff;
+      border: 1px solid rgba(246, 207, 127, 0.5); border-radius: 10px;
+      padding: 0.52rem 0.78rem; font-size: 0.77rem; line-height: 1.4;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.38);
+      opacity: 0; transform: translate(-50%, -115%); transition: opacity 0.14s ease; white-space: nowrap;
+    }
+    .map-tooltip.visible { opacity: 1; }
+    .map-tooltip-tag { display: inline-block; margin-top: 0.18rem; font-size: 0.69rem; font-weight: 700; color: #f6cf7f; }
+
+    .map-legend {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem 1.25rem;
+      padding: 0.9rem 1.25rem; background: rgba(5, 22, 24, 0.92);
+      border-top: 1px solid rgba(255, 255, 255, 0.1); color: #d3e5e0; font-size: 0.77rem; font-weight: 600;
+    }
+    .legend-item { display: inline-flex; align-items: center; gap: 0.42rem; }
+    .legend-swatch { width: 13px; height: 13px; border-radius: 4px; flex-shrink: 0; }
+    .legend-swatch.round { border-radius: 50%; }
+
+    .map-quick-strip {
+      display: flex; flex-wrap: wrap; gap: 0.42rem;
+      padding: 0.78rem 1.2rem; background: #061b1e; border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .quick-pin-btn {
+      display: inline-flex; align-items: center; gap: 0.38rem;
+      padding: 0.34rem 0.74rem; border-radius: 999px; font-size: 0.74rem; font-weight: 700;
+      color: #cde0db; background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.14); transition: var(--transition);
+    }
+    .quick-pin-btn:hover { background: rgba(255, 255, 255, 0.16); color: #ffffff; }
+    .quick-pin-btn.active { background: var(--coral-accent); color: #ffffff; border-color: var(--coral-accent); }
+    .quick-pin-num {
+      display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%;
+      background: rgba(11, 41, 34, 0.6); color: #f6cf7f; font-size: 0.68rem; font-weight: 800;
+    }
+    .quick-pin-btn.active .quick-pin-num { background: #ffffff; color: var(--coral-accent); }
+
+    .map-inspector-card {
+      background: var(--card-white); border: 1px solid var(--border-warm); border-radius: var(--radius-lg);
+      padding: 1.65rem; box-shadow: var(--shadow-md); display: flex; flex-direction: column; justify-content: space-between; gap: 1rem;
+    }
+    .inspector-status {
+      display: inline-flex; font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--coral-accent); background: rgba(217, 83, 64, 0.12); padding: 0.28rem 0.74rem; border-radius: 999px; margin-bottom: 0.6rem;
+    }
+    .inspector-coords { font-size: 0.78rem; font-weight: 700; color: var(--ocean-teal); margin-bottom: 0.45rem; }
+    .inspector-title { font-size: 1.44rem; margin-bottom: 0.5rem; }
+    .inspector-desc { font-size: 0.88rem; color: var(--text-secondary); margin-bottom: 0.9rem; }
+    .inspector-meta-box {
+      background: var(--parchment-bg); border: 1px solid var(--border-warm); border-radius: var(--radius-sm);
+      padding: 0.8rem 0.95rem; font-size: 0.82rem; color: var(--text-primary); margin-bottom: 0.7rem;
+    }
+    .pin-pulse-ring { transform-box: fill-box; transform-origin: center; animation: mapPinPulse 2.2s ease-out infinite; }
+    @keyframes mapPinPulse {
+      0% { transform: scale(1); opacity: 0.85; }
+      75% { transform: scale(2.4); opacity: 0; }
+      100% { transform: scale(2.4); opacity: 0; }
+    }
+
+    /* ==========================================================================
+       7. SECTION 4 — 6-HOTSPOT FULL-DETAIL EXPLORER (DYNAMICALLY RENDERED)
+       ========================================================================== */
+    .hotspot-header-row { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1.2rem; margin-bottom: 2rem; }
+    .hotspot-header-row .section-header { margin-bottom: 0; }
+    .back-to-map-btn {
+      display: inline-flex; align-items: center; gap: 0.42rem;
+      padding: 0.6rem 1.12rem; border-radius: 999px; font-size: 0.83rem; font-weight: 700;
+      color: var(--forest-deep); background: var(--parchment-alt); border: 1px solid var(--border-warm); transition: var(--transition);
+    }
+    .back-to-map-btn:hover { background: var(--forest-deep); color: #ffffff; border-color: var(--forest-deep); }
+
+    .tabs-nav { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-bottom: 1.6rem; }
+    .tab-btn {
+      padding: 0.68rem 1.18rem; border-radius: 999px; font-size: 0.85rem; font-weight: 700;
+      background: var(--card-white); color: var(--text-secondary); border: 1px solid var(--border-warm); transition: var(--transition);
+    }
+    .tab-btn:hover { border-color: var(--ocean-teal); color: var(--ocean-teal); }
+    .tab-btn.active { background: var(--forest-deep); color: #ffffff; border-color: var(--forest-deep); box-shadow: 0 6px 18px rgba(11, 41, 34, 0.22); }
+
+    .hotspot-panel {
+      background: var(--card-white); border: 1px solid var(--border-warm); border-radius: var(--radius-lg);
+      padding: 2.1rem; box-shadow: var(--shadow-md);
+      display: grid; grid-template-columns: 1.08fr 0.92fr; gap: 2.1rem; align-items: start;
+    }
+    .hotspot-panel.highlight-pulse { animation: hotspotHighlight 1.3s ease; }
+    @keyframes hotspotHighlight {
+      0% { box-shadow: 0 0 0 0 rgba(217, 83, 64, 0.55), var(--shadow-md); border-color: var(--coral-accent); }
+      50% { box-shadow: 0 0 0 12px rgba(217, 83, 64, 0.14), var(--shadow-lg); border-color: var(--coral-accent); }
+      100% { box-shadow: var(--shadow-md); border-color: var(--border-warm); }
+    }
+    .hotspot-tag {
+      display: inline-block; font-size: 0.73rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--coral-accent); background: rgba(217, 83, 64, 0.11); padding: 0.28rem 0.76rem; border-radius: 999px; margin-bottom: 0.7rem;
+    }
+    .hotspot-panel h3 { font-size: 1.68rem; margin-bottom: 0.55rem; }
+    .hotspot-coords-line { font-size: 0.81rem; font-weight: 700; color: var(--ocean-teal); margin-bottom: 0.75rem; }
+    .hotspot-quick-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.72rem; margin: 1.1rem 0; }
+    .hotspot-stat-pill { background: var(--parchment-bg); border: 1px solid var(--border-warm); border-radius: var(--radius-sm); padding: 0.72rem 0.82rem; }
+    .hotspot-stat-pill strong { display: block; font-family: var(--font-serif); font-size: 1.15rem; color: var(--forest-deep); line-height: 1.15; }
+    .hotspot-stat-pill span { font-size: 0.73rem; color: var(--text-secondary); font-weight: 600; }
+    .species-chips { display: flex; flex-wrap: wrap; gap: 0.42rem; margin: 1rem 0 1.15rem; }
+    .species-chip {
+      background: var(--parchment-bg); border: 1px solid var(--border-warm); color: var(--forest-deep);
+      font-size: 0.78rem; font-weight: 700; padding: 0.32rem 0.7rem; border-radius: 999px;
+    }
+    .threat-box {
+      background: #fff5f3; border-left: 4px solid var(--coral-accent); padding: 0.88rem 1.05rem;
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0; font-size: 0.86rem; color: #5b251e;
+    }
+    .solutions-box {
+      margin-top: 1rem; background: #f0f7f4; border-left: 4px solid var(--ocean-teal);
+      padding: 0.92rem 1.1rem; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; font-size: 0.85rem; color: #163b32;
+    }
+    .solutions-box ul { margin: 0.42rem 0 0 1.1rem; display: flex; flex-direction: column; gap: 0.3rem; }
+
+    .hotspot-right-stack { display: flex; flex-direction: column; gap: 1.2rem; }
+    .priority-card { background: linear-gradient(150deg, var(--forest-deep), var(--ocean-teal)); border-radius: var(--radius-md); padding: 1.45rem; color: #ffffff; }
+    .priority-card-head { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; margin-bottom: 0.75rem; }
+    .priority-badge {
+      background: rgba(217, 83, 64, 0.25); color: #ffb8ac; border: 1px solid rgba(217, 83, 64, 0.45);
+      font-size: 0.71rem; font-weight: 800; text-transform: uppercase; padding: 0.24rem 0.62rem; border-radius: 999px;
+    }
+    .meter-group { display: flex; flex-direction: column; gap: 0.8rem; margin-top: 0.85rem; }
+    .meter-item-top { display: flex; justify-content: space-between; font-size: 0.79rem; font-weight: 700; color: #d8eae4; margin-bottom: 0.28rem; }
+    .meter-track { height: 9px; background: rgba(255, 255, 255, 0.14); border-radius: 999px; overflow: hidden; }
+    .meter-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #f6cf7f, var(--coral-accent)); }
+
+    /* ==========================================================================
+       8. SECTION 5 — IUCN "BIG KILLERS" & MARINE PLASTIC SHOWCASE
+       ========================================================================== */
+    .killers-layout { display: grid; grid-template-columns: 1.12fr 0.88fr; gap: 1.75rem; align-items: start; margin-bottom: 2.6rem; }
+    .killers-list { display: flex; flex-direction: column; gap: 0.65rem; }
+    .killer-btn {
+      width: 100%; text-align: left; background: var(--card-white);
+      border: 1.5px solid var(--border-warm); border-radius: var(--radius-sm); padding: 0.88rem 1.08rem; transition: var(--transition);
+    }
+    .killer-btn:hover { border-color: var(--killer-color, var(--ocean-teal)); transform: translateX(3px); }
+    .killer-btn.active { border-color: var(--killer-color, var(--coral-accent)); background: var(--killer-tint, #fffaf8); box-shadow: 0 8px 20px rgba(11, 41, 34, 0.09); }
+    .killer-top { display: flex; justify-content: space-between; align-items: center; gap: 0.7rem; margin-bottom: 0.5rem; font-weight: 700; font-size: 0.93rem; }
+    .killer-name-wrap { display: inline-flex; align-items: center; gap: 0.62rem; color: var(--text-primary); }
+    .killer-emoji-pill {
+      display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 10px;
+      background: var(--killer-tint, #fdeceb); border: 1px solid rgba(11, 41, 34, 0.08);
+      font-size: 1.12rem; line-height: 1; flex-shrink: 0; transition: transform 0.22s ease;
+    }
+    .killer-btn.active .killer-emoji-pill { background: #ffffff; border-color: var(--killer-color, var(--coral-accent)); transform: scale(1.06); }
+    .killer-count { color: var(--killer-color, var(--coral-accent)); font-size: 0.83rem; font-weight: 800; white-space: nowrap; }
+    .killer-bar-bg { height: 10px; background: rgba(11, 41, 34, 0.08); border-radius: 999px; overflow: hidden; }
+    .killer-bar-fill { height: 100%; background: linear-gradient(90deg, var(--killer-color, var(--coral-accent)), var(--killer-color-light, var(--coral-accent))); border-radius: 999px; }
+
+    .killer-detail-panel {
+      background: var(--forest-deep); color: #eef5f2; border-radius: var(--radius-lg); padding: 1.85rem;
+      box-shadow: var(--shadow-lg); position: sticky; top: 5.5rem; border-top: 4px solid var(--killer-color, var(--coral-accent));
+    }
+    .killer-detail-head { display: flex; align-items: center; gap: 0.85rem; margin-bottom: 0.75rem; }
+    .killer-detail-emoji {
+      display: inline-grid; place-items: center; width: 52px; height: 52px; border-radius: 14px;
+      background: var(--killer-tint, #fdeceb); border: 2px solid var(--killer-color, var(--coral-accent));
+      font-size: 1.65rem; flex-shrink: 0;
+    }
+    .killer-detail-panel h3 { color: #ffffff; font-size: 1.5rem; margin: 0; }
+    .killer-metric-badge {
+      display: inline-block; background: var(--killer-color, var(--coral-accent)); color: #ffffff;
+      font-weight: 800; font-size: 0.77rem; padding: 0.28rem 0.82rem; border-radius: 999px; margin-bottom: 0.95rem;
+    }
+    .subthreat-chips { display: flex; flex-wrap: wrap; gap: 0.42rem; margin: 1rem 0 1.15rem; }
+    .subthreat-chip { background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.18); padding: 0.32rem 0.66rem; border-radius: 999px; font-size: 0.76rem; font-weight: 600; }
+    .overlap-note { margin-top: 1.05rem; padding-top: 0.9rem; border-top: 1px solid rgba(255, 255, 255, 0.14); font-size: 0.81rem; color: #b7d2ca; }
+
+    .plastic-showcase-grid { display: grid; grid-template-columns: 1.18fr 0.82fr; gap: 1.6rem; align-items: stretch; }
+
+    /* ==========================================================================
+       9. SECTION 6 — FRAGMENTATION & CONSERVATION WINS
+       ========================================================================== */
+    .fragmentation-layout { display: grid; grid-template-columns: 0.98fr 1.02fr; gap: 2rem; align-items: start; }
+    .wins-stack { display: grid; grid-template-columns: 1fr; gap: 1.1rem; }
+    .win-card {
+      background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: var(--radius-md); padding: 1.4rem 1.5rem; backdrop-filter: blur(8px); transition: var(--transition);
+    }
+    .win-card:hover { transform: translateY(-3px); background: rgba(255, 255, 255, 0.12); }
+    .win-badges { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.45rem; margin-bottom: 0.65rem; }
+    .win-metric { background: var(--amber-gold); color: #0b2922; font-weight: 800; font-size: 0.75rem; padding: 0.25rem 0.7rem; border-radius: 999px; }
+    .win-tag { font-size: 0.74rem; font-weight: 700; color: #a8e6cf; background: rgba(168, 230, 207, 0.14); padding: 0.25rem 0.66rem; border-radius: 999px; }
+    .win-card h3 { font-size: 1.22rem; margin-bottom: 0.4rem; }
+    .win-card p { font-size: 0.88rem; color: #d1e3de; }
+
+    /* ==========================================================================
+       10. SECTION 7 — LIVELIHOODS & 4-PILLAR SOLUTIONS
+       ========================================================================== */
+    .livelihood-showcase { display: grid; grid-template-columns: 1fr 1fr; gap: 1.9rem; align-items: stretch; margin-bottom: 2.6rem; }
+    .livelihood-text-card {
+      background: var(--card-white); border: 1px solid var(--border-warm); border-radius: var(--radius-lg);
+      padding: 2rem; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; justify-content: center;
+    }
+    .livelihood-text-card h3 { font-size: 1.6rem; margin-bottom: 0.7rem; }
+    .eco-services-mini { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.75rem; margin-top: 1.2rem; }
+    .eco-mini-pill { background: var(--parchment-bg); border: 1px solid var(--border-warm); border-radius: var(--radius-sm); padding: 0.82rem; }
+    .eco-mini-pill strong { display: block; font-size: 0.85rem; color: var(--ocean-teal); margin-bottom: 0.18rem; }
+    .eco-mini-pill span { font-size: 0.78rem; color: var(--text-secondary); }
+
+    .pillars-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; }
+    .accordion-item { background: var(--card-white); border: 1px solid var(--border-warm); border-radius: var(--radius-md); overflow: hidden; box-shadow: var(--shadow-sm); }
+    .accordion-trigger {
+      width: 100%; padding: 1.18rem 1.3rem; display: flex; align-items: center; justify-content: space-between;
+      gap: 1rem; font-weight: 800; font-size: 0.96rem; color: var(--forest-deep); text-align: left;
+    }
+    .accordion-icon {
+      width: 28px; height: 28px; border-radius: 50%; background: var(--parchment-alt);
+      display: grid; place-items: center; font-size: 1.1rem; transition: transform 0.25s ease; flex-shrink: 0;
+    }
+    .accordion-item.open .accordion-icon { transform: rotate(45deg); background: var(--ocean-teal); color: #ffffff; }
+    .accordion-body { max-height: 0; overflow: hidden; transition: max-height 0.32s ease; }
+    .accordion-content { padding: 0.85rem 1.3rem 1.25rem; font-size: 0.88rem; color: var(--text-secondary); border-top: 1px solid var(--parchment-alt); }
+
+    /* ==========================================================================
+       11. SECTION 8 & 9 — PLEDGE, MINI-QUIZ, REFERENCES & FOOTER
+       ========================================================================== */
+    .interactive-split { display: grid; grid-template-columns: 1fr 1fr; gap: 1.7rem; }
+    .interactive-box { background: var(--card-white); border: 1px solid var(--border-warm); border-radius: var(--radius-lg); padding: 1.9rem; box-shadow: var(--shadow-sm); }
+    .interactive-box h3 { font-size: 1.42rem; margin-bottom: 0.42rem; }
+    .pledge-meter-wrap { margin: 1.1rem 0; }
+    .pledge-meter-top { display: flex; justify-content: space-between; font-size: 0.83rem; font-weight: 700; margin-bottom: 0.38rem; }
+    .pledge-badge {
+      display: inline-block; background: var(--amber-soft); color: #8a5b0c; border: 1px solid rgba(212, 148, 36, 0.45);
+      font-size: 0.73rem; font-weight: 800; padding: 0.22rem 0.68rem; border-radius: 999px; margin-bottom: 0.7rem;
+    }
+    .pledge-badge.champion { background: #e2f5ec; color: #0e5838; border-color: #1f8a5b; }
+    .pledge-track { height: 12px; background: var(--parchment-alt); border-radius: 999px; overflow: hidden; }
+    .pledge-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--ocean-teal), var(--amber-gold)); transition: width 0.35s ease; }
+    .pledge-list { display: flex; flex-direction: column; gap: 0.56rem; margin: 1rem 0 1.1rem; }
+    .pledge-item {
+      display: flex; align-items: flex-start; gap: 0.68rem; padding: 0.65rem 0.82rem; border-radius: var(--radius-sm);
+      background: var(--parchment-bg); border: 1px solid transparent; cursor: pointer; font-size: 0.86rem; transition: var(--transition);
+    }
+    .pledge-item:hover { border-color: var(--ocean-teal); }
+    .pledge-item input { margin-top: 0.2rem; accent-color: var(--ocean-teal); width: 17px; height: 17px; flex-shrink: 0; }
+    .pledge-feedback { font-size: 0.84rem; font-weight: 600; color: var(--ocean-teal); background: rgba(15, 76, 69, 0.08); padding: 0.72rem 0.95rem; border-radius: var(--radius-sm); }
+
+    .quiz-q { margin-bottom: 1.15rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border-warm); }
+    .quiz-q:last-of-type { border-bottom: none; margin-bottom: 0.65rem; }
+    .quiz-q-text { font-weight: 700; font-size: 0.9rem; margin-bottom: 0.55rem; color: var(--forest-deep); }
+    .quiz-options { display: flex; flex-direction: column; gap: 0.42rem; }
+    .quiz-opt {
+      text-align: left; padding: 0.56rem 0.88rem; border-radius: 8px; border: 1px solid var(--border-warm);
+      background: var(--parchment-bg); font-size: 0.84rem; font-weight: 600; color: var(--text-primary); transition: var(--transition);
+    }
+    .quiz-opt:hover:not(:disabled) { border-color: var(--ocean-teal); background: #e9f2ef; }
+    .quiz-opt.correct { background: #e5f6ee; border-color: #1f8a5b; color: #0e4c30; }
+    .quiz-opt.wrong { background: #fdeceb; border-color: var(--coral-accent); color: #7a2318; }
+    .quiz-explain { margin-top: 0.45rem; font-size: 0.79rem; color: var(--text-secondary); display: none; }
+    .quiz-score-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--forest-deep); color: #ffffff; padding: 0.8rem 1.05rem; border-radius: var(--radius-sm); font-size: 0.87rem; font-weight: 700;
+    }
+    .quiz-reset-btn { color: #f6cf7f; font-size: 0.81rem; font-weight: 700; text-decoration: underline; }
+
+    .references-list { list-style: none; display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.95rem; }
+    .references-list li { background: var(--card-white); border: 1px solid var(--border-warm); border-radius: var(--radius-sm); padding: 0.95rem 1.1rem; font-size: 0.83rem; color: var(--text-secondary); }
+    .references-list strong { color: var(--forest-deep); }
+
+    .site-footer { background: var(--forest-deep); color: #cde0db; padding: 2.3rem 0; border-top: 1px solid rgba(255, 255, 255, 0.1); }
+    .footer-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
+    .back-to-top {
+      display: inline-flex; align-items: center; gap: 0.42rem; padding: 0.56rem 1.15rem; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14); color: #ffffff; font-size: 0.84rem; font-weight: 700; transition: var(--transition);
+    }
+    .back-to-top:hover { background: var(--coral-accent); transform: translateY(-2px); }
+
+    /* ==========================================================================
+       12. ZOOMABLE IMAGE LIGHTBOX MODAL (ZOOM IN / ZOOM OUT / RESET / WHEEL)
+       ========================================================================== */
+    .lightbox-modal {
+      position: fixed; inset: 0; z-index: 2500;
+      background: rgba(5, 20, 16, 0.93); backdrop-filter: blur(8px);
+      display: none; align-items: center; justify-content: center; padding: 1.25rem;
+    }
+    .lightbox-modal.open { display: flex; }
+    .lightbox-dialog {
+      position: relative; width: 100%; max-width: 1040px; max-height: 92vh;
+      background: #0e2620; border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: var(--radius-lg); overflow: hidden; display: flex; flex-direction: column;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.6);
+    }
+    .lightbox-toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem;
+      padding: 0.75rem 1.15rem; background: #081c17; border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .lightbox-zoom-controls { display: inline-flex; align-items: center; gap: 0.42rem; }
+    .lb-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 0.3rem;
+      padding: 0.42rem 0.8rem; border-radius: 999px; font-size: 0.8rem; font-weight: 700;
+      background: rgba(255, 255, 255, 0.12); color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.22); transition: var(--transition);
+    }
+    .lb-btn:hover:not(:disabled) { background: var(--ocean-teal); border-color: #f6cf7f; }
+    .lb-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .lb-btn.close-btn { background: rgba(217, 83, 64, 0.25); border-color: rgba(217, 83, 64, 0.6); }
+    .lb-btn.close-btn:hover { background: var(--coral-accent); border-color: var(--coral-accent); }
+    .lb-zoom-readout {
+      min-width: 54px; text-align: center; font-size: 0.82rem; font-weight: 800; color: #f6cf7f;
+      background: rgba(255, 255, 255, 0.07); padding: 0.36rem 0.55rem; border-radius: 999px;
+    }
+    .lightbox-hint { font-size: 0.74rem; color: #9fc0b7; }
+    .lightbox-img-wrap {
+      background: #061512; overflow: auto; padding: 1.2rem;
+      height: 62vh; display: flex;
+    }
+    .lightbox-img-wrap img {
+      margin: auto; border-radius: 8px;
+      max-width: 100%; max-height: 100%; width: auto; height: auto;
+      object-fit: contain; cursor: zoom-in; transition: width 0.18s ease, height 0.18s ease;
+    }
+    .lightbox-img-wrap img.is-zoomed { max-width: none; max-height: none; cursor: zoom-out; }
+    .lightbox-meta { padding: 1.1rem 1.4rem; color: #e9f3f0; border-top: 1px solid rgba(255, 255, 255, 0.12); }
+    .lightbox-meta h4 { color: #f6cf7f; font-size: 1.15rem; margin-bottom: 0.3rem; }
+    .lightbox-meta p { font-size: 0.86rem; color: #cde0db; margin-bottom: 0.4rem; }
+    .lightbox-credit { font-size: 0.75rem; color: #96b8af; font-weight: 600; }
+
+    /* ==========================================================================
+       13. RESPONSIVE BREAKPOINTS
+       ========================================================================== */
+    @media (max-width: 980px) {
+      .hero-grid, .map-stage-grid, .hotspot-panel, .killers-layout,
+      .plastic-showcase-grid, .fragmentation-layout, .livelihood-showcase, .interactive-split {
+        grid-template-columns: 1fr;
+      }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .pillars-grid, .references-list { grid-template-columns: 1fr; }
+      .killer-detail-panel { position: static; }
+    }
+    @media (max-width: 768px) {
+      .mobile-toggle { display: inline-flex; }
+      .nav-links {
+        display: none; position: absolute; top: 100%; left: 0; width: 100%;
+        background: var(--forest-deep); flex-direction: column; align-items: stretch;
+        padding: 1rem 1.25rem; border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      }
+      .nav-links.open { display: flex; }
+      .hero-stats-strip { grid-template-columns: 1fr; }
+      .hero-slide-dots { right: 50%; transform: translateX(50%); bottom: 0.85rem; }
+      .bar-row { grid-template-columns: 1fr 60px; }
+      .bar-label { grid-column: 1 / -1; margin-bottom: -0.45rem; }
+      .lightbox-hint { display: none; }
+    }
+    @media (max-width: 520px) {
+      .stats-grid, .eco-services-mini, .hotspot-quick-stats { grid-template-columns: 1fr; }
+      .section { padding: 3.8rem 0; }
+      .hotspot-panel { padding: 1.35rem; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Dedicated Top Anchor (Not on Sticky Navbar) -->
+  <div id="top"></div>
+
+  <!-- Viewport Scroll Progress Bar -->
+  <div class="scroll-progress-wrap" aria-hidden="true">
+    <div class="scroll-progress-bar" id="scrollProgress"></div>
+  </div>
+
+  <!-- Sticky Navigation -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="#top" class="brand scroll-top-trigger">
+        <span class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/>
+            <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>
+          </svg>
+        </span>
+        <span>Adam Matthew C. Mermida</span>
+      </a>
+
+      <button type="button" class="mobile-toggle" id="mobileToggle" aria-label="Toggle navigation menu">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <line x1="3" y1="6" x2="21" y2="6"></line>
+          <line x1="3" y1="12" x2="21" y2="12"></line>
+          <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+      </button>
+
+      <nav aria-label="Primary Navigation">
+        <ul class="nav-links" id="navLinks">
+          <li><a class="nav-link" href="#snapshot">Overview</a></li>
+          <li><a class="nav-link" href="#world-map">Asia-Pacific Map</a></li>
+          <li><a class="nav-link" href="#hotspots">Hotspots</a></li>
+          <li><a class="nav-link" href="#killers">Big Killers</a></li>
+          <li><a class="nav-link" href="#fragmentation">Fragmentation &amp; Wins</a></li>
+          <li><a class="nav-link" href="#livelihoods">Solutions &amp; Action</a></li>
+          <li><a class="nav-link" href="#action">Mini-Quiz</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- ========================================================================
+         SECTION 1: HERO SECTION (FADED SLIDESHOW + 2x2 PHOTO COLLAGE)
+         ======================================================================== -->
+    <section class="hero" id="heroSection">
+      <div class="hero-slideshow" id="heroSlideshow" aria-hidden="true">
+        <img class="hero-slide active" src="https://www.esabii.biodic.go.jp/ap-bon/images/mainHome.jpg" alt="Asia-Pacific nature landscape 1" referrerpolicy="no-referrer" />
+        <img class="hero-slide" src="https://eco-business.imgix.net/uploads/ebmedia/fileuploads/15671956856_44fe022a1f_z.jpg?ar=16%3A10&auto=format&dpr=2&fit=crop&ixlib=django-1.2.0&q=45&width=700" alt="Asia-Pacific nature landscape 2" referrerpolicy="no-referrer" />
+        <img class="hero-slide" src="https://scontent.fcgy2-3.fna.fbcdn.net/v/t39.30808-6/493279145_1180492654113415_1827289646984731697_n.jpg?stp=dst-jpg_tt6&cstp=mx2048x1365&ctp=s2048x1365&_nc_cat=100&_nc_map=urlgen_bucketless&ccb=1-7&_nc_sid=127cfc&_nc_eui2=AeF_hvhp9RtYmUvf9OL-Mnm69oLHM5K_JLD2gsczkr8ksP51OjuFspqFATRPfJ5j0FSoiF9qmsxLiUzT7z-e5TtB&_nc_ohc=7eRJbPhO6QoQ7kNvwGyXOAF&_nc_oc=Adp35k6HBIdbXc6f-NWVWP6mgKTEX91hs2uUZOZ_-P0intv0gFqGIt5DPnRvB2eEC8A&_nc_zt=23&_nc_ht=scontent.fcgy2-3.fna&_nc_gid=KxC3mTbC9f1R2f5EYcKhOQ&_nc_ss=723a8&oh=00_AQUyCXVjZrJ7Evt7L7XxvLZIIwfkgIJAnnwLkXoSZL8f0g&oe=6B189944" alt="Asia-Pacific nature landscape 3" referrerpolicy="no-referrer" />
+        <img class="hero-slide" src="https://scontent.fcgy2-3.fna.fbcdn.net/v/t39.30808-6/494739786_1180492660780081_8884716495341143639_n.jpg?stp=dst-jpg_tt6&cstp=mx2048x1274&ctp=s2048x1274&_nc_cat=103&_nc_map=urlgen_bucketless&ccb=1-7&_nc_sid=127cfc&_nc_eui2=AeF4i4Lhhr1RDzBOlDynvPJGICrJWrD3JbogKslasPclulEgTZzLdL0x4C9_BKVRFTQ3Ldo3RLU2yO65Tnb2ZuFS&_nc_ohc=HHz9o6aeqVwQ7kNvwH8Mxwb&_nc_oc=AdqTZ6gm0CqzZIpuJ1Od05wKEm5urvLsSQgVmRMzExP8hnYsbqOFwxUGWtbPo5Zb7zQ&_nc_zt=23&_nc_ht=scontent.fcgy2-3.fna&_nc_gid=-E7l_qt2u4gyomS982WPeg&_nc_ss=723a8&oh=00_AQUxowfeP1gA5wMcAx_23cn6ZwWXB3t4Ez3J-Yp9FbjEug&oe=6B189584" alt="Asia-Pacific nature landscape 4" referrerpolicy="no-referrer" />
+        <img class="hero-slide" src="https://scontent.fcgy2-4.fna.fbcdn.net/v/t39.30808-6/492498193_1180492620780085_9181710272294037369_n.jpg?stp=dst-jpg_tt6&cstp=mx900x600&ctp=s900x600&_nc_cat=105&_nc_map=urlgen_bucketless&ccb=1-7&_nc_sid=127cfc&_nc_eui2=AeHqCUV68sA55BZq7LTEoENtuT-VgFq8CmS5P5WAWrwKZEQOjsejy7kmtmk1JcudoI5u-sxY41zoBxGCdCECnzjj&_nc_ohc=IG6GfxptsQgQ7kNvwGq-4dv&_nc_oc=Adox1pKNQ7XRCb5u57Iewdf-yTv3yCUBXrq3W4hrb14U06hmYwUBu6hLY5Dz7c5XD4s&_nc_zt=23&_nc_ht=scontent.fcgy2-4.fna&_nc_gid=aSY0Gbr6lK5BLoCFEG7kSQ&_nc_ss=723a8&oh=00_AQUVs5TmJlFEgqf5Aj40rffM_PoJyPcrOZfVXRrZ81WjRw&oe=6B188DC1" alt="Asia-Pacific nature landscape 5" referrerpolicy="no-referrer" />
+      </div>
+      <div class="hero-bg-overlay" aria-hidden="true"></div>
+
+      <div class="container">
+        <div class="hero-grid">
+          <div>
+            <div class="hero-badge">
+              <span class="hero-badge-dot"></span>
+              ADAM MATTHEW C. MERMIDA &bull; IT2R3 &bull; ENVIRONMENTAL SCIENCE &bull; FINAL PIT
+            </div>
+            <h1>Biodiversity Loss in the <span>Asia-Pacific</span></h1>
+            <p class="hero-subtitle">
+              From the Philippine Coral Triangle to ancient rainforests and river basins, the Asia-Pacific hosts extraordinary endemic life—now under intense pressure from habitat fragmentation, over-exploitation, and marine plastic pollution, yet proving that science-led conservation can restore ecosystems and livelihoods alike.
+            </p>
+            <div class="hero-actions">
+              <a href="#snapshot" class="btn btn-primary">Explore Regional Data &darr;</a>
+              <a href="#world-map" class="btn btn-secondary">Asia-Pacific Map</a>
+              <a href="#hotspots" class="btn btn-secondary">Inspect Hotspots</a>
+              <a href="#action" class="btn btn-secondary">Pledge &amp; Quiz</a>
+            </div>
+          </div>
+
+          <!-- Clean 2x2 Asia-Pacific Biodiversity Photo Collage -->
+          <div class="hero-photo-grid" aria-label="Asia-Pacific Biodiversity Photo Collage">
+            <div class="hero-photo-tile lightbox-trigger" role="button" tabindex="0"
+                 data-src="https://commons.wikimedia.org/wiki/Special:FilePath/Pulau_Piaynemo,_Raja_Ampat.jpg?width=800"
+                 data-title="Pulau Piaynemo, Raja Ampat, Indonesia"
+                 data-caption="Forested tropical karst islands surrounded by turquoise Coral Triangle reefs in Raja Ampat."
+                 data-credit="Source: Wikimedia Commons (Featured Picture)">
+              <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Pulau_Piaynemo,_Raja_Ampat.jpg?width=800"
+                   alt="Pulau Piaynemo karst islands and coral reefs in Raja Ampat, Indonesia"
+                   referrerpolicy="no-referrer"
+                   onerror="this.onerror=null;this.src='https://placehold.co/600x450/0f4c45/f6cf7f?text=Raja+Ampat+Indonesia';" />
+              <span class="hero-photo-pill">Raja Ampat, Indonesia</span>
+            </div>
+
+            <div class="hero-photo-tile lightbox-trigger" role="button" tabindex="0"
+                 data-src="https://commons.wikimedia.org/wiki/Special:FilePath/Corong_Corong_Beach_2,_El_Nido,_Palawan_Island,_Philippines.jpg?width=800"
+                 data-title="El Nido, Palawan, Philippines"
+                 data-caption="Forested limestone cliffs, coastal lagoons, and reef waters in one of the Philippines' biodiversity strongholds."
+                 data-credit="Source: Wikimedia Commons">
+              <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Corong_Corong_Beach_2,_El_Nido,_Palawan_Island,_Philippines.jpg?width=800"
+                   alt="El Nido, Palawan limestone coastline and coral waters in the Philippines"
+                   referrerpolicy="no-referrer"
+                   onerror="this.onerror=null;this.src='https://placehold.co/600x450/123c32/f6cf7f?text=El+Nido+Palawan';" />
+              <span class="hero-photo-pill">El Nido, Palawan</span>
+            </div>
+
+            <div class="hero-photo-tile lightbox-trigger" role="button" tabindex="0"
+                 data-src="https://commons.wikimedia.org/wiki/Special:FilePath/Tubbataha_Reefs_Natural_Park-112049.jpg?width=800"
+                 data-title="Tubbataha Reefs Natural Park, Philippines"
+                 data-caption="UNESCO World Heritage marine sanctuary in the Sulu Sea protecting pristine Philippine coral reefs and marine life."
+                 data-credit="Source: Wikimedia Commons / UNESCO">
+              <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Tubbataha_Reefs_Natural_Park-112049.jpg?width=800"
+                   alt="Tubbataha Reefs Natural Park coral atoll in the Sulu Sea, Philippines"
+                   referrerpolicy="no-referrer"
+                   onerror="this.onerror=null;this.src='https://placehold.co/600x450/0b2922/f6cf7f?text=Tubbataha+Reefs+PH';" />
+              <span class="hero-photo-pill">Tubbataha Reefs, PH</span>
+            </div>
+
+            <div class="hero-photo-tile lightbox-trigger" role="button" tabindex="0"
+                 data-src="https://commons.wikimedia.org/wiki/Special:FilePath/Coral_in_Raja_Ampat.jpg?width=800"
+                 data-title="Coral Reef Habitat, Coral Triangle"
+                 data-caption="Vibrant hard and soft corals teeming with reef fish at the heart of the Asia-Pacific Coral Triangle."
+                 data-credit="Source: Wikimedia Commons">
+              <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Coral_in_Raja_Ampat.jpg?width=800"
+                   alt="Vibrant underwater coral reef habitat teeming with reef fish in Raja Ampat"
+                   referrerpolicy="no-referrer"
+                   onerror="this.onerror=null;this.src='https://placehold.co/600x450/0f4c45/f6cf7f?text=Coral+Reef+Habitat';" />
+              <span class="hero-photo-pill">Coral Reef Habitat</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-stats-strip">
+          <div class="hero-stat-item">
+            <div class="hero-stat-num">-49%</div>
+            <div class="hero-stat-label">Average decline in monitored Asia-Pacific wildlife populations</div>
+          </div>
+          <div class="hero-stat-item">
+            <div class="hero-stat-num">120M+</div>
+            <div class="hero-stat-label">Coastal residents directly relying on the Coral Triangle</div>
+          </div>
+          <div class="hero-stat-item">
+            <div class="hero-stat-num">80%+</div>
+            <div class="hero-stat-label">Threatened species facing multiple overlapping threats</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-slide-dots" id="heroSlideDots" role="tablist" aria-label="Hero background slideshow controls"></div>
+    </section>
+
+    <!-- ========================================================================
+         SECTION 2: REGIONAL SNAPSHOT DASHBOARD
+         ======================================================================== -->
+    <section class="section" id="snapshot">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-eyebrow">Regional Snapshot Dashboard</span>
+          <h2 class="section-title">By the Numbers: The Scale of Biodiversity Loss</h2>
+          <p class="section-subtitle">
+            Monitoring from the WWF Living Planet Report and IUCN Red List highlights rapid wildlife declines across land, river, and ocean systems—making urgent, science-led conservation essential across the Asia-Pacific.
+          </p>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card accent-coral">
+            <div class="stat-value" data-target="49" data-prefix="-" data-suffix="%">-49%</div>
+            <div class="stat-title">Asia-Pacific Wildlife Decline</div>
+            <p class="stat-desc">Monitored vertebrate populations fell nearly half across the region since 1970 (WWF Living Planet Report).</p>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" data-target="17" data-prefix="" data-suffix="">17</div>
+            <div class="stat-title">Megadiverse Nations Globally</div>
+            <p class="stat-desc">Includes the Philippines, Indonesia, Malaysia, China, India, Australia, and Papua New Guinea.</p>
+          </div>
+          <div class="stat-card accent-amber">
+            <div class="stat-value" data-target="6" data-prefix="" data-suffix="M km²">6M km²</div>
+            <div class="stat-title">Coral Triangle Marine Heart</div>
+            <p class="stat-desc">Sustains 120M+ people with food and livelihoods, housing ~75% of all known coral species.</p>
+          </div>
+          <div class="stat-card accent-coral">
+            <div class="stat-value" data-target="80" data-prefix="" data-suffix="%+">80%+</div>
+            <div class="stat-title">Compounding Threats</div>
+            <p class="stat-desc">Over 80% of threatened species on the IUCN Red List face more than one threat simultaneously.</p>
+          </div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-header">
+            <div>
+              <h3 style="font-size: 1.42rem; margin-bottom: 0.2rem;">Living Planet Index: Wildlife Population Decline</h3>
+              <p style="font-size: 0.87rem; color: var(--text-secondary);">Toggle between ecosystem types and global regions to compare biodiversity pressure.</p>
+            </div>
+            <div class="chart-toggle-group" role="tablist" aria-label="Chart View Toggle">
+              <button type="button" class="chart-toggle-btn active" id="btnEcosystem" role="tab" aria-selected="true">By Ecosystem</button>
+              <button type="button" class="chart-toggle-btn" id="btnRegion" role="tab" aria-selected="false">By Region</button>
+            </div>
+          </div>
+          <div class="bar-chart-list" id="barChartContainer"></div>
+          <p class="chart-footnote">Source: WWF Living Planet Report. Bars represent average percentage decline in monitored vertebrate wildlife populations since 1970.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         SECTION 3: INTERACTIVE WORLD MAP OF ASIA-PACIFIC
+         ======================================================================== -->
+    <section class="section section-alt" id="world-map">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-eyebrow">Global Context &bull; Interactive Cartography</span>
+          <h2 class="section-title">World Map of the Asia-Pacific</h2>
+          <p class="section-subtitle">
+            Centered on the Pacific Ocean so the Asia-Pacific stays unified, this interactive map highlights the region's 7 global Megadiverse Nations, the Philippines spotlight, and 6 numbered biodiversity hotspots. Click any pin or quick-pill below to inspect and jump to full details.
+          </p>
+        </div>
+
+        <div class="map-controls-bar">
+          <div class="map-btn-group">
+            <button type="button" class="map-ctrl-btn active" id="btnWorldView">Full World</button>
+            <button type="button" class="map-ctrl-btn" id="btnApacZoom">Zoom Asia-Pacific</button>
+            <button type="button" class="map-ctrl-btn icon-only" id="btnMapZoomIn" aria-label="Zoom In">+</button>
+            <button type="button" class="map-ctrl-btn icon-only" id="btnMapZoomOut" aria-label="Zoom Out">&minus;</button>
+            <button type="button" class="map-ctrl-btn" id="btnMapReset">Reset</button>
+          </div>
+          <div class="map-btn-group">
+            <button type="button" class="map-ctrl-btn pill-gold active" id="btnToggleMegadiverse" aria-pressed="true">Megadiverse Nations (7)</button>
+            <button type="button" class="map-ctrl-btn active" id="btnTogglePins" aria-pressed="true">Hotspot Pins (6)</button>
+          </div>
+        </div>
+
+        <div class="map-stage-grid">
+          <div class="map-canvas-card">
+            <div class="map-canvas-wrap" id="worldMapContainer">
+              <div class="map-tooltip" id="mapTooltip" role="status" aria-live="polite"></div>
+            </div>
+
+            <div class="map-legend">
+              <span class="legend-item"><span class="legend-swatch" style="background:#21423b; border:1px solid #3c6960;"></span>Rest of World</span>
+              <span class="legend-item"><span class="legend-swatch" style="background:#1f8a77;"></span>Asia-Pacific Region</span>
+              <span class="legend-item"><span class="legend-swatch" style="background:#e0a332;"></span>Megadiverse Nations (7)</span>
+              <span class="legend-item"><span class="legend-swatch round" style="background:#d95340; box-shadow:0 0 0 3px rgba(217,83,64,0.35);"></span>Philippines Spotlight</span>
+              <span class="legend-item"><span class="legend-swatch round" style="background:#f6cf7f; border:2px solid #d95340;"></span>Hotspot Pins (1–6)</span>
+            </div>
+
+            <div class="map-quick-strip" id="mapQuickStrip" aria-label="Quick select hotspot pins"></div>
+          </div>
+
+          <aside class="map-inspector-card" id="mapInspectorCard" aria-live="polite">
+            <div>
+              <span class="inspector-status" id="inspectorStatus"></span>
+              <div class="inspector-coords" id="inspectorCoords"></div>
+              <h3 class="inspector-title" id="inspectorTitle"></h3>
+              <p class="inspector-desc" id="inspectorDesc"></p>
+              <div class="inspector-meta-box">
+                <strong>Scope:</strong> <span id="inspectorScope"></span>
+              </div>
+              <div class="inspector-meta-box">
+                <strong>Key Species:</strong> <span id="inspectorSpecies"></span>
+              </div>
+              <div class="inspector-meta-box" style="background:#fff5f3; border-color:rgba(217,83,64,0.28); color:#5b251e;">
+                <strong style="color:#a82e1e;">Main Threat:</strong> <span id="inspectorThreat"></span>
+              </div>
+            </div>
+            <button type="button" class="btn btn-primary" id="inspectorJumpBtn" style="width:100%;">
+              Jump to Full Details &rarr;
+            </button>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         SECTION 4: 6-HOTSPOT FULL-DETAIL EXPLORER (DYNAMICALLY RENDERED)
+         ======================================================================== -->
+    <section class="section" id="hotspots">
+      <div class="container">
+        <div class="hotspot-header-row">
+          <div class="section-header">
+            <span class="section-eyebrow">6-Hotspot Full-Detail Explorer</span>
+            <h2 class="section-title">Asia-Pacific Biodiversity Hotspots</h2>
+            <p class="section-subtitle">
+              Matched 1-to-1 with the 6 World Map pins above. Select any hotspot to examine coordinates, endemic wildlife, priority meters, visual maps, and balanced conservation solutions.
+            </p>
+          </div>
+          <a href="#world-map" class="back-to-map-btn">&larr; Back to Interactive Map</a>
+        </div>
+
+        <div class="tabs-nav" id="hotspotTabsNav" role="tablist" aria-label="6 Asia-Pacific Biodiversity Hotspots"></div>
+        <div id="hotspotPanelContainer" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         SECTION 5: IUCN "BIG KILLERS" & MARINE PLASTIC SHOWCASE
+         ======================================================================== -->
+    <section class="section section-alt" id="killers">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-eyebrow">IUCN Red List Threat Analysis</span>
+          <h2 class="section-title">The "Big Killers" of Asia-Pacific Biodiversity</h2>
+          <p class="section-subtitle">
+            Based on 8,688 threatened or near-threatened species assessed on the IUCN Red List, select any threat driver below to explore its sub-threats and regional impact.
+          </p>
+        </div>
+
+        <div class="killers-layout">
+          <div class="killers-list" id="killersList"></div>
+          <aside class="killer-detail-panel" id="killerDetailPanel" aria-live="polite"></aside>
+        </div>
+
+        <!-- Side-by-Side Marine Plastic Showcase -->
+        <div class="plastic-showcase-grid">
+          <article class="photo-feature-card">
+            <figure class="photo-figure">
+              <div class="photo-frame lightbox-trigger" style="height: 300px;" role="button" tabindex="0"
+                   data-src="https://s7d1.scene7.com/is/image/wbcollab/shutterstock_309809651:1140x500?qlt=90&fmt=webp&resMode=sharp2"
+                   data-title="Marine & Coastal Plastic Pollution in Southeast Asia"
+                   data-caption="Untreated plastic waste and coastal runoff smother coral reefs, entangle marine species, and degrade fish nurseries supporting millions of small-scale fishers across the Asia-Pacific."
+                   data-credit="Source: World Bank / Southeast Asia Marine Debris Feature">
+                <img src="https://s7d1.scene7.com/is/image/wbcollab/shutterstock_309809651:1140x500?qlt=90&fmt=webp&resMode=sharp2"
+                     alt="Coastal plastic pollution washing ashore along Southeast Asian waters"
+                     referrerpolicy="no-referrer"
+                     onerror="this.onerror=null;this.src='https://placehold.co/800x480/0f766e/ffffff?text=Coastal+Plastic+Pollution';" />
+                <span class="zoom-pill">&#128269; Click to Zoom</span>
+              </div>
+              <figcaption class="photo-caption-box">
+                <span class="photo-kicker">Marine Plastic Showcase &bull; Threat #5: Pollution (1,901 Species)</span>
+                <div class="photo-caption-title">When Plastic Meets the Coral Triangle</div>
+                <p class="photo-caption-text">
+                  Plastic debris and untreated runoff choke nearshore coral reefs and seagrass beds across Southeast Asia—shrinking daily fish catches for coastal families and spreading microplastics throughout the marine food web.
+                </p>
+                <div style="margin-bottom: 0.9rem;">
+                  <button type="button" class="tab-btn" id="jumpToPollutionBtn" style="padding: 0.48rem 0.95rem; font-size: 0.8rem;">
+                    Inspect Pollution Threat Data &uarr;
+                  </button>
+                </div>
+                <div class="photo-credit">Source: World Bank / Marine Plastic Debris Feature</div>
+              </figcaption>
+            </figure>
+          </article>
+
+          <article class="photo-feature-card">
+            <figure class="photo-figure">
+              <div class="photo-frame report-cover lightbox-trigger" role="button" tabindex="0"
+                   data-src="https://plasticsmartcities.org/wp-content/uploads/2024/02/WWF-CTI-Stocktake-report-v4-lowres.pdf-724x1024.png"
+                   data-title="WWF & CTI-CFF Plastic Smart Cities Stocktake Report"
+                   data-caption="Regional policy stocktake documenting how cities across the Coral Triangle can cut plastic leakage into oceans through circular waste management and coastal governance."
+                   data-credit="Source: WWF Plastic Smart Cities & Coral Triangle Initiative (CTI-CFF)">
+                <img src="https://plasticsmartcities.org/wp-content/uploads/2024/02/WWF-CTI-Stocktake-report-v4-lowres.pdf-724x1024.png"
+                     alt="Cover of the WWF and CTI-CFF Plastic Smart Cities Stocktake Report"
+                     referrerpolicy="no-referrer"
+                     onerror="this.onerror=null;this.src='https://placehold.co/540x760/0b2922/f6cf7f?text=WWF-CTI+Plastic+Smart+Cities+Report';" />
+                <span class="zoom-pill">&#128269; Zoom Report</span>
+              </div>
+              <figcaption class="photo-caption-box">
+                <span class="photo-kicker">Regional Policy Action</span>
+                <div class="photo-caption-title">WWF-CTI Plastic Smart Cities Report</div>
+                <p class="photo-caption-text">
+                  Coastal municipalities across the Philippines and Coral Triangle are adopting circular waste systems, single-use plastic bans, and river-mouth interceptors to stop leakage at its source.
+                </p>
+                <div class="photo-credit">Source: WWF Plastic Smart Cities / CTI-CFF</div>
+              </figcaption>
+            </figure>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         SECTION 6: HABITAT FRAGMENTATION & CONSERVATION WINS
+         ======================================================================== -->
+    <section class="section section-dark" id="fragmentation">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-eyebrow">Habitat Fragmentation &amp; Conservation Wins</span>
+          <h2 class="section-title">From Shrinking Ranges to Regional Recovery</h2>
+          <p class="section-subtitle">
+            When forests and reefs are carved into isolated patches, wide-ranging species lose food, mates, and migration routes. Yet protected corridors and community stewardship prove Asia-Pacific nature can rebound.
+          </p>
+        </div>
+
+        <div class="fragmentation-layout">
+          <article class="photo-feature-card">
+            <figure class="photo-figure">
+              <div class="photo-frame contain-mode lightbox-trigger" role="button" tabindex="0"
+                   data-src="https://asiantigersgroup.com/wp-content/uploads/2024/07/Asian-Tiger-Habitat-and-Distribution.jpg"
+                   data-title="Asian Tiger Habitat & Distribution Map"
+                   data-caption="Deforestation, roads, and agricultural conversion dramatically reduced historic Asian tiger habitats into fragmented forest pockets—highlighting why protected wildlife corridors are essential for population recovery."
+                   data-credit="Source: Asian Tigers Group / Wildlife Conservation Distribution Mapping">
+                <img src="https://asiantigersgroup.com/wp-content/uploads/2024/07/Asian-Tiger-Habitat-and-Distribution.jpg"
+                     alt="Map of Asian tiger habitat and distribution across South and Southeast Asia"
+                     referrerpolicy="no-referrer"
+                     onerror="this.onerror=null;this.src='https://placehold.co/760x560/123c32/f6cf7f?text=Asian+Tiger+Habitat+Map';" />
+                <span class="zoom-pill">&#128269; Click to Zoom Map</span>
+              </div>
+              <figcaption class="photo-caption-box">
+                <span class="photo-kicker">Featured Evidence &bull; Habitat Fragmentation</span>
+                <div class="photo-caption-title">How Fragmentation Shrank Asia's Tiger Ranges</div>
+                <p class="photo-caption-text">
+                  Over the past century, deforestation and road networks shrank wild tiger ranges into isolated forest islands across South and Southeast Asia—making protected forest corridors decisive for their recent comeback.
+                </p>
+                <div class="photo-credit">Source: Asian Tigers Group / Wildlife Conservation Distribution Mapping</div>
+              </figcaption>
+            </figure>
+          </article>
+
+          <div class="wins-stack">
+            <article class="win-card">
+              <div class="win-badges">
+                <span class="win-metric">+70% Rebound</span>
+                <span class="win-tag">Protected Corridors</span>
+              </div>
+              <h3>Wild Tiger Recovery</h3>
+              <p>
+                Global wild tiger numbers rebounded from roughly 3,200 in 2010 to ~5,700 by 2025. Reconnecting fragmented forest blocks in Nepal, India, and Thailand allowed breeding populations and new cubs to thrive.
+              </p>
+            </article>
+
+            <article class="win-card">
+              <div class="win-badges">
+                <span class="win-metric">Downlisted 2025</span>
+                <span class="win-tag">Endangered &rarr; Least Concern</span>
+              </div>
+              <h3>Green Sea Turtle Recovery</h3>
+              <p>
+                Decades of nesting beach protection, anti-poaching patrols, and turtle-safe fishing gear across Fiji, Viet Nam, and Pacific rookeries delivered a landmark IUCN Red List conservation win.
+              </p>
+            </article>
+
+            <article class="win-card">
+              <div class="win-badges">
+                <span class="win-metric">Reef Spillover Effect</span>
+                <span class="win-tag">Philippines</span>
+              </div>
+              <h3>Philippine Marine Protected Areas (MPAs)</h3>
+              <p>
+                Community-managed sanctuaries like Apo Island and Verde Island Passage networks restored coral cover and doubled fish biomass—boosting surrounding municipal catches and funding local ecotourism.
+              </p>
+            </article>
+
+            <article class="win-card">
+              <div class="win-badges">
+                <span class="win-metric">Living Coastlines</span>
+                <span class="win-tag">Blue Carbon &amp; Storm Buffer</span>
+              </div>
+              <h3>Community Mangrove Restoration</h3>
+              <p>
+                Coastal villages across the Philippines, Indonesia, and Viet Nam are replanting native mangrove belts—reviving juvenile fish and crab nurseries while shielding towns from storm surges.
+              </p>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         SECTION 7: FOOD SECURITY, LIVELIHOODS & 4-PILLAR SOLUTIONS
+         ======================================================================== -->
+    <section class="section" id="livelihoods">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-eyebrow">Why It Matters &bull; People &amp; Solutions</span>
+          <h2 class="section-title">Food Security, Livelihoods &amp; 4-Pillar Solutions</h2>
+          <p class="section-subtitle">
+            Biodiversity conservation is not a barrier to economic growth—it is the biological foundation of local food markets, rural incomes, and disaster resilience.
+          </p>
+        </div>
+
+        <div class="livelihood-showcase">
+          <article class="photo-feature-card">
+            <figure class="photo-figure">
+              <div class="photo-frame lightbox-trigger" style="height: 295px;" role="button" tabindex="0"
+                   data-src="https://www.adb.org/sites/default/files/page/827941/images/img-food-security.jpg"
+                   data-title="Biodiversity Powers Local Markets & Food Security"
+                   data-caption="Wild pollinators, fertile mountain soils, and clean freshwater watersheds directly sustain fresh produce harvests, nutrition, and daily market livelihoods across the Asia-Pacific."
+                   data-credit="Source: Asian Development Bank (ADB)">
+                <img src="https://www.adb.org/sites/default/files/page/827941/images/img-food-security.jpg"
+                     alt="Local fresh produce market vendor holding greens surrounded by vegetables in Southeast Asia"
+                     referrerpolicy="no-referrer"
+                     onerror="this.onerror=null;this.src='https://placehold.co/800x520/0f4c45/f6cf7f?text=ADB+Food+Security+Market';" />
+                <span class="zoom-pill">&#128269; Click to Zoom</span>
+              </div>
+              <figcaption class="photo-caption-box">
+                <span class="photo-kicker">Ecosystem Services in Action</span>
+                <div class="photo-caption-title">Healthy Nature Feeds Local Markets</div>
+                <p class="photo-caption-text">
+                  Pollinators, fertile forest soils, and clean watersheds directly sustain local produce markets and household incomes across the Asia-Pacific—proving that protecting nature secures everyday food security.
+                </p>
+                <div class="photo-credit">Source: Asian Development Bank (ADB)</div>
+              </figcaption>
+            </figure>
+          </article>
+
+          <div class="livelihood-text-card">
+            <span class="section-eyebrow" style="width: fit-content;">Ecosystem Services &amp; Economy</span>
+            <h3>Why Protecting Nature Protects the Economy</h3>
+            <p style="font-size: 0.93rem; color: var(--text-secondary);">
+              Every basket of leafy greens, tomatoes, and reef fish in a local market depends on intact ecological work. Destroying forests and reefs for short-term profit costs governments billions in flood repairs, food inflation, and lost fisheries.
+            </p>
+            <div class="eco-services-mini">
+              <div class="eco-mini-pill"><strong>Provisioning</strong><span>Fresh crops, reef fish, bamboo, wild honey, and clean drinking water.</span></div>
+              <div class="eco-mini-pill"><strong>Regulating</strong><span>Forest roots stop landslides; coastal mangroves blunt typhoon waves.</span></div>
+              <div class="eco-mini-pill"><strong>Supporting</strong><span>Wild bees pollinate crops; living soils sustain long-term harvests.</span></div>
+              <div class="eco-mini-pill"><strong>Cultural</strong><span>Community ecotourism creates steady, non-destructive green jobs.</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-bottom: 1.2rem;">
+          <h3 style="font-size: 1.52rem; margin-bottom: 0.3rem;">4 Pillars to Protect Biodiversity Without Sacrificing the Economy</h3>
+          <p style="font-size: 0.91rem; color: var(--text-secondary);">Click each pillar to inspect practical, balanced strategies:</p>
+        </div>
+
+        <div class="pillars-grid">
+          <div class="accordion-item open">
+            <button type="button" class="accordion-trigger" aria-expanded="true">
+              <span>1. Technology &amp; Smart Development</span>
+              <span class="accordion-icon">+</span>
+            </button>
+            <div class="accordion-body" style="max-height: 280px;">
+              <div class="accordion-content">
+                Use <strong>vertical farming, hydroponics, and precision irrigation</strong> to raise yields on existing farms without clearing forests. Deploy <strong>drones and satellite GIS</strong> to stop illegal logging, design <strong>vertical cities</strong> to curb sprawl, and shift from open-pit mining to <strong>underground and urban e-waste mining</strong>.
+              </div>
+            </div>
+          </div>
+
+          <div class="accordion-item">
+            <button type="button" class="accordion-trigger" aria-expanded="false">
+              <span>2. Social Systems &amp; Green Livelihoods</span>
+              <span class="accordion-icon">+</span>
+            </button>
+            <div class="accordion-body">
+              <div class="accordion-content">
+                Because over-harvesting often stems from poverty, conservation must empower local households through <strong>agroforestry</strong> (shade-grown coffee and cacao), <strong>community ecotourism</strong>, native seedling nurseries, non-timber crafts, and <strong>Indigenous land stewardship</strong>.
+              </div>
+            </div>
+          </div>
+
+          <div class="accordion-item">
+            <button type="button" class="accordion-trigger" aria-expanded="false">
+              <span>3. Political Decisions &amp; Smart Governance</span>
+              <span class="accordion-icon">+</span>
+            </button>
+            <div class="accordion-body">
+              <div class="accordion-content">
+                Strong governance enforces <strong>strict land-use zoning</strong>, declares critical watersheds as <strong>No-Mining Zones</strong>, expands <strong>Marine Protected Areas (MPAs)</strong>, requires coastal resorts to install sewage treatment plants, and funds local ranger patrols.
+              </div>
+            </div>
+          </div>
+
+          <div class="accordion-item">
+            <button type="button" class="accordion-trigger" aria-expanded="false">
+              <span>4. Science-Based Policy</span>
+              <span class="accordion-icon">+</span>
+            </button>
+            <div class="accordion-body">
+              <div class="accordion-content">
+                Since over 80% of threatened species face multiple overlapping threats, policy must rely on <strong>IUCN Red List data</strong>, wildlife corridor mapping, closed fishing seasons, and continuous ecological monitoring so budgets deliver measurable recovery.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         SECTION 8: INTERACTIVE ACTION PLEDGE & 3-QUESTION MINI-QUIZ
+         ======================================================================== -->
+    <section class="section section-alt" id="action">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-eyebrow">Interactive Engagement</span>
+          <h2 class="section-title">Take the Pledge &amp; Test Your Knowledge</h2>
+          <p class="section-subtitle">
+            Commit to everyday habits that lower pressure on Asia-Pacific ecosystems, then test your recall with the 3-question mini-quiz.
+          </p>
+        </div>
+
+        <div class="interactive-split">
+          <!-- Student Action Pledge Checklist -->
+          <div class="interactive-box">
+            <h3>Student Action Pledge Checklist</h3>
+            <p style="font-size: 0.86rem; color: var(--text-secondary);">Check each conservation habit you pledge to practice:</p>
+
+            <div class="pledge-meter-wrap">
+              <span class="pledge-badge" id="pledgeBadge">Badge: Starting Out</span>
+              <div class="pledge-meter-top">
+                <span>Pledge Progress</span>
+                <span id="pledgePercent">0% (0/6)</span>
+              </div>
+              <div class="pledge-track"><div class="pledge-fill" id="pledgeFill"></div></div>
+            </div>
+
+            <div class="pledge-list">
+              <label class="pledge-item"><input type="checkbox" class="pledge-cb" /> Cut single-use plastics to keep coastal shorelines and coral reefs clean.</label>
+              <label class="pledge-item"><input type="checkbox" class="pledge-cb" /> Buy local, seasonal produce and sustainably caught seafood from community markets.</label>
+              <label class="pledge-item"><input type="checkbox" class="pledge-cb" /> Support native tree-planting and coastal mangrove restoration drives.</label>
+              <label class="pledge-item"><input type="checkbox" class="pledge-cb" /> Recycle e-waste properly to lower demand for destructive open-pit mining.</label>
+              <label class="pledge-item"><input type="checkbox" class="pledge-cb" /> Conserve water and electricity daily to shrink my carbon footprint.</label>
+              <label class="pledge-item"><input type="checkbox" class="pledge-cb" /> Advocate for science-based zoning and wildlife corridors in school and community spaces.</label>
+            </div>
+
+            <div class="pledge-feedback" id="pledgeFeedback">
+              Check items above to unlock your Asia-Pacific Biodiversity Conservation badge!
+            </div>
+          </div>
+
+          <!-- 3-Question Interactive Mini-Quiz -->
+          <div class="interactive-box">
+            <h3>3-Question Knowledge Check</h3>
+            <p style="font-size: 0.86rem; color: var(--text-secondary); margin-bottom: 1.1rem;">Select an answer for instant feedback:</p>
+
+            <div id="quizContainer">
+              <div class="quiz-q" data-answer="1">
+                <div class="quiz-q-text">1. Which ecosystem experienced the steepest global wildlife decline (-85%) in the WWF Living Planet Report?</div>
+                <div class="quiz-options">
+                  <button type="button" class="quiz-opt" data-idx="0">A. Marine ecosystems</button>
+                  <button type="button" class="quiz-opt" data-idx="1">B. Freshwater ecosystems (like the Mekong River)</button>
+                  <button type="button" class="quiz-opt" data-idx="2">C. Terrestrial ecosystems</button>
+                </div>
+                <div class="quiz-explain">Correct! Freshwater populations fell 85% globally due to dams, pollution, and wetland loss.</div>
+              </div>
+
+              <div class="quiz-q" data-answer="2">
+                <div class="quiz-q-text">2. According to the IUCN Red List "Big Killers," which threat impacts the highest number of species (6,241)?</div>
+                <div class="quiz-options">
+                  <button type="button" class="quiz-opt" data-idx="0">A. Urban Development (3,014)</button>
+                  <button type="button" class="quiz-opt" data-idx="1">B. Pollution (1,901)</button>
+                  <button type="button" class="quiz-opt" data-idx="2">C. Over-Exploitation (6,241)</button>
+                </div>
+                <div class="quiz-explain">Correct! Over-exploitation (logging, hunting, fishing) harms 6,241 species, followed by agriculture (5,407).</div>
+              </div>
+
+              <div class="quiz-q" data-answer="0">
+                <div class="quiz-q-text">3. Based on the Asian Tiger habitat map, what is most essential for wild tigers to recover in fragmented forests?</div>
+                <div class="quiz-options">
+                  <button type="button" class="quiz-opt" data-idx="0">A. Protected forest corridors connecting scattered habitat pockets</button>
+                  <button type="button" class="quiz-opt" data-idx="1">B. Replacing native forests with monoculture plantations</button>
+                  <button type="button" class="quiz-opt" data-idx="2">C. Expanding unplanned coastal resorts</button>
+                </div>
+                <div class="quiz-explain">Correct! Reconnecting isolated forest patches via protected corridors allows tigers to hunt, migrate, and breed safely.</div>
+              </div>
+            </div>
+
+            <div class="quiz-score-bar">
+              <span id="quizScoreText">Score: 0 / 3</span>
+              <button type="button" class="quiz-reset-btn" id="quizReset">Reset Quiz</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         SECTION 9: REFERENCES
+         ======================================================================== -->
+    <section class="section" id="references">
+      <div class="container">
+        <div class="section-header" style="margin-bottom: 1.75rem;">
+          <span class="section-eyebrow">Academic Sources</span>
+          <h2 class="section-title">References</h2>
+        </div>
+
+        <ul class="references-list">
+          <li><strong>WWF (World Wide Fund for Nature).</strong> <em>Living Planet Report: Global &amp; Asia-Pacific Wildlife Population Trends.</em> Gland, Switzerland.</li>
+          <li><strong>IUCN (International Union for Conservation of Nature).</strong> <em>The IUCN Red List of Threatened Species — Threat Classification &amp; 2025 Recovery Updates.</em></li>
+          <li><strong>Conservation International.</strong> <em>Earth's Terrestrial Biodiversity Hotspots: Philippines, Sundaland, Indo-Burma &amp; Wallacea Profiles.</em></li>
+          <li><strong>Coral Triangle Initiative (CTI-CFF).</strong> <em>Coral Triangle Initiative on Coral Reefs, Fisheries and Food Security — 6-Nation Map &amp; Data.</em></li>
+          <li><strong>Mekong River Commission (MRC).</strong> <em>State of the Basin Report &amp; 4,350-km Mekong River System Cartography.</em></li>
+          <li><strong>WWF Plastic Smart Cities.</strong> <em>WWF &amp; CTI-CFF Stocktake Report on Tackling Plastic Pollution in Coral Triangle Cities.</em></li>
+          <li><strong>Asian Development Bank (ADB).</strong> <em>Food Security, Natural Capital, and Coastal Resilience in Developing Asia-Pacific.</em> Manila, Philippines.</li>
+          <li><strong>Wildlife Conservation Society / Asian Tigers Group.</strong> <em>Asian Tiger Habitat &amp; Distribution Mapping and Range Fragmentation Studies.</em></li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <!-- Academic Footer -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong style="color: #ffffff; font-size: 0.96rem;">Adam Matthew C. Mermida &bull; BSIT IT2R3 &bull; Environmental Science Final PIT</strong>
+        <p style="font-size: 0.81rem; margin-top: 0.2rem;">Biodiversity Loss in the Asia-Pacific &bull; Environmental Science </p>
+      </div>
+      <button type="button" class="back-to-top scroll-top-trigger" id="footerBackToTop">&uarr; Back to Top</button>
+    </div>
+  </footer>
+
+  <!-- Floating Back-to-Top Button -->
+  <button type="button" class="floating-top-btn scroll-top-trigger" id="floatingTopBtn" aria-label="Back to Top">&uarr;</button>
+
+  <!-- ==========================================================================
+       ZOOMABLE IMAGE LIGHTBOX MODAL (ZOOM IN / ZOOM OUT / RESET / WHEEL)
+       ========================================================================== -->
+  <div class="lightbox-modal" id="lightboxModal" role="dialog" aria-modal="true" aria-labelledby="lightboxTitle" aria-hidden="true">
+    <div class="lightbox-dialog">
+      <div class="lightbox-toolbar">
+        <div class="lightbox-zoom-controls">
+          <button type="button" class="lb-btn" id="lbZoomOut" aria-label="Zoom out">&minus; Zoom Out</button>
+          <span class="lb-zoom-readout" id="lbZoomReadout">100%</span>
+          <button type="button" class="lb-btn" id="lbZoomIn" aria-label="Zoom in">+ Zoom In</button>
+          <button type="button" class="lb-btn" id="lbZoomReset" aria-label="Reset zoom">Reset</button>
+        </div>
+        <span class="lightbox-hint">Click image or scroll wheel to zoom &bull; Esc to close</span>
+        <button type="button" class="lb-btn close-btn" id="lightboxClose" aria-label="Close lightbox">&times; Close</button>
+      </div>
+      <div class="lightbox-img-wrap" id="lightboxViewport">
+        <img id="lightboxImg" src="" alt="" referrerpolicy="no-referrer" />
+      </div>
+      <div class="lightbox-meta">
+        <h4 id="lightboxTitle"></h4>
+        <p id="lightboxCaption"></p>
+        <div class="lightbox-credit" id="lightboxCredit"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       MODULAR VANILLA JAVASCRIPT (ZERO SYNTAX ERRORS, DEFENSIVE NULL CHECKS)
+       ========================================================================== -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      /* ----------------------------------------------------------------------
+         1. EXPLICIT SMOOTH BACK-TO-TOP HANDLERS + FLOATING BUTTON + SCROLLSPY
+         ---------------------------------------------------------------------- */
+      const scrollProgress = document.getElementById('scrollProgress');
+      const floatingTopBtn = document.getElementById('floatingTopBtn');
+      const sections = document.querySelectorAll('section[id]');
+      const navLinks = document.querySelectorAll('.nav-link');
+
+      function scrollToPageTop(e) {
+        if (e) e.preventDefault();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      document.querySelectorAll('.scroll-top-trigger, a[href="#top"]').forEach(el => {
+        el.addEventListener('click', scrollToPageTop);
+      });
+
+      window.addEventListener('scroll', () => {
+        const scrollTop = window.scrollY || document.documentElement.scrollTop;
+        const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+        if (scrollProgress) {
+          scrollProgress.style.width = (docHeight > 0 ? (scrollTop / docHeight) * 100 : 0) + '%';
+        }
+        if (floatingTopBtn) {
+          floatingTopBtn.classList.toggle('visible', scrollTop > 420);
+        }
+
+        let currentId = '';
+        sections.forEach(sec => {
+          if (scrollTop >= sec.offsetTop - 135) currentId = sec.id;
+        });
+        navLinks.forEach(link => {
+          link.classList.toggle('active', link.getAttribute('href') === '#' + currentId);
+        });
+      });
+
+      /* Mobile Navigation Menu */
+      const mobileToggle = document.getElementById('mobileToggle');
+      const navList = document.getElementById('navLinks');
+      if (mobileToggle && navList) {
+        mobileToggle.addEventListener('click', () => navList.classList.toggle('open'));
+        navLinks.forEach(link => link.addEventListener('click', () => navList.classList.remove('open')));
+      }
+
+      /* ----------------------------------------------------------------------
+         2. HERO FADING BACKGROUND SLIDESHOW (5.5s, PAUSE ON HOVER, AUTO-SKIP)
+         ---------------------------------------------------------------------- */
+      const heroSection = document.getElementById('heroSection');
+      const heroSlides = Array.from(document.querySelectorAll('.hero-slide'));
+      const heroDotsContainer = document.getElementById('heroSlideDots');
+      let currentSlideIdx = 0;
+      let slideTimer = null;
+
+      function getValidSlideIndices() {
+        return heroSlides.map((img, i) => (img.dataset.failed === 'true' ? -1 : i)).filter(i => i !== -1);
+      }
+
+      function renderSlideDots() {
+        if (!heroDotsContainer) return;
+        const valid = getValidSlideIndices();
+        if (valid.length <= 1) { heroDotsContainer.style.display = 'none'; return; }
+        heroDotsContainer.style.display = 'flex';
+        heroDotsContainer.innerHTML = valid.map((sIdx, i) => `
+          <button type="button" class="hero-slide-dot ${sIdx === currentSlideIdx ? 'active' : ''}"
+                  data-slide="${sIdx}" aria-label="Background slide ${i + 1}"></button>
+        `).join('');
+        heroDotsContainer.querySelectorAll('.hero-slide-dot').forEach(dot => {
+          dot.addEventListener('click', () => {
+            showSlide(parseInt(dot.dataset.slide, 10));
+            resetSlideTimer();
+          });
+        });
+      }
+
+      function showSlide(targetIdx) {
+        const valid = getValidSlideIndices();
+        if (!valid.length) return;
+        currentSlideIdx = valid.includes(targetIdx) ? targetIdx : valid[0];
+        heroSlides.forEach((s, idx) => s.classList.toggle('active', idx === currentSlideIdx));
+        renderSlideDots();
+      }
+
+      function nextSlide() {
+        const valid = getValidSlideIndices();
+        if (valid.length <= 1) return;
+        const pos = valid.indexOf(currentSlideIdx);
+        showSlide(valid[(pos + 1) % valid.length]);
+      }
+
+      function resetSlideTimer() {
+        if (slideTimer) clearInterval(slideTimer);
+        slideTimer = setInterval(nextSlide, 5500);
+      }
+
+      heroSlides.forEach((img, idx) => {
+        img.addEventListener('error', () => {
+          img.dataset.failed = 'true';
+          img.classList.remove('active');
+          if (idx === currentSlideIdx) nextSlide();
+          else renderSlideDots();
+        });
+      });
+
+      if (heroSection) {
+        heroSection.addEventListener('mouseenter', () => { if (slideTimer) clearInterval(slideTimer); });
+        heroSection.addEventListener('mouseleave', resetSlideTimer);
+      }
+      renderSlideDots();
+      resetSlideTimer();
+
+      /* ----------------------------------------------------------------------
+         3. ANIMATED STAT CARDS & LIVING PLANET INDEX BAR CHART
+         ---------------------------------------------------------------------- */
+      const statValues = document.querySelectorAll('.stat-value');
+      let statsAnimated = false;
+      function animateStats() {
+        if (statsAnimated) return;
+        statsAnimated = true;
+        statValues.forEach(el => {
+          const target = parseInt(el.dataset.target, 10);
+          const prefix = el.dataset.prefix || '';
+          const suffix = el.dataset.suffix || '';
+          const start = performance.now();
+          const step = (now) => {
+            const p = Math.min((now - start) / 1100, 1);
+            const eased = 1 - Math.pow(1 - p, 3);
+            el.textContent = prefix + Math.floor(eased * target).toLocaleString() + suffix;
+            if (p < 1) requestAnimationFrame(step);
+          };
+          requestAnimationFrame(step);
+        });
+      }
+      const snapshotEl = document.getElementById('snapshot');
+      if (snapshotEl && 'IntersectionObserver' in window) {
+        new IntersectionObserver((entries) => { if (entries[0].isIntersecting) animateStats(); }, { threshold: 0.2 }).observe(snapshotEl);
+      } else {
+        animateStats();
+      }
+
+      const chartData = {
+        ecosystem: [
+          { label: 'Freshwater Ecosystems', value: 85, color: '#d95340' },
+          { label: 'Terrestrial Ecosystems', value: 69, color: '#d49424' },
+          { label: 'Marine Ecosystems', value: 59, color: '#0f4c45' }
+        ],
+        region: [
+          { label: 'Latin America & Caribbean', value: 95, color: '#be4230' },
+          { label: 'Africa', value: 80, color: '#d95340' },
+          { label: 'Asia-Pacific (Focus Region)', value: 49, color: '#d49424' },
+          { label: 'North America', value: 28, color: '#1b6d62' },
+          { label: 'Europe & Central Asia', value: 23, color: '#0f4c45' }
+        ]
+      };
+      const barChartContainer = document.getElementById('barChartContainer');
+      const btnEcosystem = document.getElementById('btnEcosystem');
+      const btnRegion = document.getElementById('btnRegion');
+
+      function renderChart(mode) {
+        if (!barChartContainer) return;
+        barChartContainer.innerHTML = chartData[mode].map(item => `
+          <div class="bar-row">
+            <div class="bar-label">${item.label}</div>
+            <div class="bar-track"><div class="bar-fill" data-width="${item.value}" style="background:${item.color};"></div></div>
+            <div class="bar-val">-${item.value}%</div>
+          </div>
+        `).join('');
+        requestAnimationFrame(() => {
+          barChartContainer.querySelectorAll('.bar-fill').forEach(b => { b.style.width = b.dataset.width + '%'; });
+        });
+      }
+
+      if (btnEcosystem && btnRegion) {
+        btnEcosystem.addEventListener('click', () => {
+          btnEcosystem.classList.add('active'); btnEcosystem.setAttribute('aria-selected', 'true');
+          btnRegion.classList.remove('active'); btnRegion.setAttribute('aria-selected', 'false');
+          renderChart('ecosystem');
+        });
+        btnRegion.addEventListener('click', () => {
+          btnRegion.classList.add('active'); btnRegion.setAttribute('aria-selected', 'true');
+          btnEcosystem.classList.remove('active'); btnEcosystem.setAttribute('aria-selected', 'false');
+          renderChart('region');
+        });
+        renderChart('ecosystem');
+      }
+
+      /* ----------------------------------------------------------------------
+         4. UNIFIED 6-HOTSPOT DATA ARRAY (POWERS BOTH WORLD MAP & HOTSPOT TABS)
+         ---------------------------------------------------------------------- */
+      const HOTSPOTS_DATA = [
+        {
+          num: 1,
+          id: 'ph-coral',
+          shortLabel: '1. Philippines & Coral Triangle',
+          name: 'Philippines & The Coral Triangle',
+          coords: [122.5, 11.5],
+          coordsLabel: '11.5°N, 122.5°E',
+          scope: 'Philippines, Indonesia, Malaysia, Papua New Guinea, Solomon Islands, Timor-Leste',
+          tag: 'Pin #1 • Regional Spotlight • Terrestrial & Marine',
+          badge: 'Critical Priority',
+          desc: 'Both a terrestrial megadiverse nation and the northern apex of the 6 million km² Coral Triangle, the Philippines hosts extraordinary endemic wildlife alongside 73,000 km² of regional coral reefs sustaining 120M+ coastal residents.',
+          metrics: [
+            { val: '6M km²', label: 'Coral Triangle Marine Area' },
+            { val: '76%', label: "World's Known Coral Species" },
+            { val: '120M+', label: 'People Relying on Reefs' }
+          ],
+          species: ['Philippine Eagle', 'Philippine Tarsier', '600+ Coral Species', '6 of 7 Sea Turtles', '2,000–3,000 Reef Fish'],
+          threat: 'Deforestation from agriculture, open-pit mining, and urban sprawl; coral bleaching from warming seas; overfishing, dynamite/cyanide fishing, mangrove clearing, and coastal plastic waste.',
+          solutions: [
+            'Expand community-managed Marine Protected Areas (MPAs) and closed fishing seasons to boost fish spillover.',
+            'Replace open-pit mining and coastal sprawl with underground/urban e-waste mining and strict watershed zoning.',
+            'Enforce Plastic Smart Cities waste collection and coastal sewage treatment plants.'
+          ],
+          priorityNote: 'Island isolation means destroyed forest or reef habitats leave endemic species with nowhere else to survive.',
+          meters: [
+            { label: 'Endemism Richness', pct: 96 },
+            { label: 'Habitat Loss Urgency', pct: 92 },
+            { label: 'Community Livelihood Dependence', pct: 94 }
+          ],
+          image: {
+            src: 'https://new.coraltriangleinitiative.org/sites/default/files/inline-images/image_140.png',
+            fallback: 'https://placehold.co/760x480/0f4c45/f6cf7f?text=6-Nation+Coral+Triangle+Map',
+            mode: 'contain-mode',
+            kicker: 'Featured Map • Marine Biodiversity Center',
+            title: 'The 6-Nation Coral Triangle Map',
+            caption: "Home to ~76% of the world's known coral species and vital tuna spawning grounds, sustaining over 120 million coastal residents.",
+            credit: 'Source: Coral Triangle Initiative on Coral Reefs, Fisheries and Food Security (CTI-CFF)'
+          }
+        },
+        {
+          num: 2,
+          id: 'sundaland',
+          shortLabel: '2. Sundaland & Borneo',
+          name: 'Sundaland & Borneo Rainforests',
+          coords: [114.0, 1.0],
+          coordsLabel: '1.0°N, 114.0°E',
+          scope: 'Borneo (Malaysia, Indonesia, Brunei), Sumatra, Java, Malay Peninsula',
+          tag: 'Pin #2 • Tropical Rainforest Carbon Vault',
+          badge: 'Severe Risk',
+          desc: 'Spanning Borneo, Sumatra, Java, and the Malay Peninsula, Sundaland holds some of Earth’s oldest lowland tropical rainforests and carbon-rich peat swamps sheltering iconic mega-fauna.',
+          metrics: [
+            { val: '130M yrs', label: 'Ancient Rainforest Age' },
+            { val: '25,000+', label: 'Vascular Plant Species' },
+            { val: '60%', label: 'Endemic Flora Rate' }
+          ],
+          species: ['Bornean & Sumatran Orangutan', 'Sumatran Tiger', 'Sumatran Rhinoceros', 'Pygmy Elephant', 'Rafflesia arnoldii'],
+          threat: 'Rapid conversion of lowland rainforests to monoculture plantations, peatland drainage and forest fires, illegal logging, and wildlife poaching.',
+          solutions: [
+            'Rewet drained peatlands and enforce deforestation-free palm oil and timber supply chains.',
+            'Reconnect fragmented orangutan and elephant habitats via protected riparian forest corridors.',
+            'Expand community agroforestry and climate-finance incentives for forest guardians.'
+          ],
+          priorityNote: 'Protecting intact forest corridors and rewetted peatlands safeguards flagship mammals and global climate stability.',
+          meters: [
+            { label: 'Endemism Richness', pct: 91 },
+            { label: 'Habitat Loss Urgency', pct: 90 },
+            { label: 'Carbon Storage Value', pct: 95 }
+          ],
+          image: {
+            src: 'https://images.theconversation.com/files/270360/original/file-20190423-15198-ruo5wj.jpg?ixlib=rb-4.1.1&q=45&auto=format&w=1000&fit=clip',
+            fallback: 'https://placehold.co/760x480/123c32/f6cf7f?text=Borneo+Rainforest+Canopy',
+            mode: 'cover-mode',
+            kicker: 'Featured Evidence • Tropical Rainforest Hotspot',
+            title: "Borneo Rainforest Canopy & Deforestation Pressure",
+            caption: 'Rapid conversion of lowland rainforests and peatlands into plantations threatens critically endangered orangutans, tigers, and thousands of endemic plants.',
+            credit: 'Source: The Conversation'
+          }
+        },
+        {
+          num: 3,
+          id: 'mekong',
+          shortLabel: '3. Mekong River Basin',
+          name: 'Mekong River Basin',
+          coords: [105.8, 15.1],
+          coordsLabel: '15.1°N, 105.8°E',
+          scope: 'China, Myanmar, Lao PDR, Thailand, Cambodia, Viet Nam',
+          tag: 'Pin #3 • Freshwater Emergency • 6 Nations',
+          badge: 'Extreme Freshwater Risk',
+          desc: 'Flowing 4,350 km across six nations, the Mekong powers the world’s largest inland fishery and over 1,000 freshwater fish species—reflecting the steepest global wildlife decline (-85% in freshwater systems).',
+          metrics: [
+            { val: '4,350 km', label: 'River System Length' },
+            { val: '1,000+', label: 'Freshwater Fish Species' },
+            { val: '65M+', label: 'People Relying on Basin' }
+          ],
+          species: ['Irrawaddy Dolphin', 'Mekong Giant Catfish', 'Giant Freshwater Stingray', 'Siamese Crocodile', 'Migratory Floodplain Fish'],
+          threat: 'Mainstream hydropower dams blocking fish migration and sediment flow, unsustainable riverbed sand mining, agricultural runoff, and severe climate droughts.',
+          solutions: [
+            'Shift regional energy investment toward floating solar and wind instead of mainstream river dams.',
+            'Protect seasonal floodplain wetlands and community Fish Conservation Zones (FCZs).',
+            'Regulate riverbed sand extraction to halt Mekong Delta erosion and saltwater intrusion.'
+          ],
+          priorityNote: 'Free-flowing river stretches and seasonal floodplains are essential for mainland Southeast Asian food security.',
+          meters: [
+            { label: 'Freshwater Biodiversity', pct: 93 },
+            { label: 'River Fragmentation Pressure', pct: 94 },
+            { label: 'Regional Food Security Link', pct: 90 }
+          ],
+          image: {
+            src: 'https://www.mrcmekong.org/wp-content/uploads/2024/08/figure2-river-system-4000kmnew__FitWzcyMCwxMjgwXQ.jpg',
+            fallback: 'https://placehold.co/760x480/0f4c45/f6cf7f?text=Mekong+River+System+Map',
+            mode: 'contain-mode',
+            kicker: 'Featured Map • Freshwater Emergency',
+            title: 'Mekong River System Map',
+            caption: "Flowing from the Tibetan Plateau to the South China Sea, the 4,350-km Mekong supports Earth's largest inland fishery—now stressed by dams and drought.",
+            credit: 'Source: Mekong River Commission (MRC)'
+          }
+        },
+        {
+          num: 4,
+          id: 'indoburma',
+          shortLabel: '4. Indo-Burma Forests',
+          name: 'Indo-Burma & South Asian Forests',
+          coords: [102.5, 19.5],
+          coordsLabel: '19.5°N, 102.5°E',
+          scope: 'Lao PDR, Viet Nam, Cambodia, Thailand, Myanmar, Southern China, Eastern India & Nepal',
+          tag: 'Pin #4 • Continental Forest Corridor',
+          badge: 'High Priority',
+          desc: 'Spanning Himalayan foothills to monsoon forests and Sundarbans mangroves, this hotspot shelters Asian tigers, elephants, and rare ungulates—yet retains less than 5% of its original intact habitat.',
+          metrics: [
+            { val: '2.3M km²', label: 'Hotspot Land Area' },
+            { val: '13,500+', label: 'Plant Species' },
+            { val: '<5%', label: 'Intact Habitat Left' }
+          ],
+          species: ['Indochinese & Bengal Tiger', 'Asian Elephant', 'Saola', 'Hairy-Nosed Otter', 'Clouded Leopard'],
+          threat: 'Habitat fragmentation from highways and expanding agriculture, commercial snaring and illegal wildlife trade, unregulated timber extraction, and wetland drainage.',
+          solutions: [
+            'Build wildlife overpasses and reconnect national parks into continuous transboundary corridors.',
+            'Equip rangers with SMART patrol tech and camera traps to remove snares and stop poaching.',
+            'Support shade-grown coffee, bamboo crafts, and community wildlife tourism around buffer zones.'
+          ],
+          priorityNote: 'Reconnecting scattered reserves through protected wildlife corridors is decisive for wide-ranging predators.',
+          meters: [
+            { label: 'Mammal & Bird Diversity', pct: 89 },
+            { label: 'Fragmentation Urgency', pct: 91 },
+            { label: 'Corridor Recovery Potential', pct: 88 }
+          ],
+          image: {
+            src: 'https://d29l0tur8ol1gj.cloudfront.net/_1280x720_crop_center-center_none/not_found_57044_phou_sithone_endangered_species_conservation_area_lao_pdr.jpg',
+            fallback: 'https://placehold.co/760x480/123c32/f6cf7f?text=Phou+Sithone+Lao+PDR',
+            mode: 'cover-mode',
+            kicker: 'Featured Conservation Site • Indo-Burma Hotspot',
+            title: 'Phou Sithone Endangered Species Conservation Area, Lao PDR',
+            caption: 'Protected mountain forests like Phou Sithone in Lao PDR provide vital sanctuaries for threatened mainland Southeast Asian wildlife facing snaring and fragmentation.',
+            credit: 'Source: Phou Sithone Endangered Species Conservation Area, Lao PDR'
+          }
+        },
+        {
+          num: 5,
+          id: 'gbr',
+          shortLabel: '5. Great Barrier Reef',
+          name: 'Great Barrier Reef & Coral Sea',
+          coords: [147.7, -18.3],
+          coordsLabel: '18.3°S, 147.7°E',
+          scope: 'Coral Sea, Queensland Coast & Eastern Australia',
+          tag: 'Pin #5 • Megadiverse Continent & Reef System',
+          badge: 'Climate-Sensitive',
+          desc: 'Home to Earth’s largest coral reef system—spanning 2,300 km of living reefs—alongside unique marine mammals and eastern Australian forests facing escalating marine heatwaves.',
+          metrics: [
+            { val: '2,300 km', label: 'Reef System Span' },
+            { val: '2,900+', label: 'Individual Coral Reefs' },
+            { val: '1,500+', label: 'Reef Fish Species' }
+          ],
+          species: ['Staghorn & Brain Corals', 'Green Sea Turtle', 'Dugong', 'Humpback Whale', 'Dwarf Minke Whale'],
+          threat: 'Recurrent marine heatwaves triggering mass coral bleaching, extreme megafires in eastern forests, agricultural sediment runoff, and intense cyclones.',
+          solutions: [
+            'Accelerate renewable energy transitions to curb ocean warming and protect reef tourism jobs.',
+            'Restore coastal wetlands and precision farming buffers to cut fertilizer runoff into the Coral Sea.',
+            'Partner with Indigenous Traditional Owners on cultural fire management and coral larval restoration.'
+          ],
+          priorityNote: 'Curbing ocean heat stress and improving coastal water quality give coral reefs the resilience to recover.',
+          meters: [
+            { label: 'Marine Endemism', pct: 94 },
+            { label: 'Climate Bleaching Risk', pct: 95 },
+            { label: 'Blue Economy Value', pct: 92 }
+          ],
+          image: {
+            src: 'https://idsb.tmgrup.com.tr/ly/uploads/images/2021/06/23/123837.jpg',
+            fallback: 'https://placehold.co/760x480/0f4c45/f6cf7f?text=Great+Barrier+Reef',
+            mode: 'cover-mode',
+            kicker: 'Featured Evidence • Warming Seas',
+            title: 'Great Barrier Reef Aerial View',
+            caption: "Stretching 2,300 km off Australia's northeast coast, the world's largest coral reef faces recurring bleaching driven by ocean warming and coastal runoff.",
+            credit: 'Source: Great Barrier Reef Conservation Feature'
+          }
+        },
+        {
+          num: 6,
+          id: 'wallacea',
+          shortLabel: '6. Wallacea & Pacific Islands',
+          name: 'Wallacea, New Guinea & Pacific Islands',
+          coords: [136.0, -4.5],
+          coordsLabel: '4.5°S, 136.0°E',
+          scope: 'Sulawesi, Maluku, Lesser Sundas (Wallacea), New Guinea (Sahul) & South Pacific Islands',
+          tag: 'Pin #6 • Island Endemism & Evolutionary Frontier',
+          badge: 'High Island Vulnerability',
+          desc: 'Separated by deep ocean trenches along Wallace’s Line, Wallacea and the Sahul shelf (New Guinea and Australia) evolved extraordinary endemic wildlife found nowhere else on Earth.',
+          metrics: [
+            { val: '20,000+', label: 'Island Plant Species' },
+            { val: '3rd Largest', label: 'Tropical Rainforest (New Guinea)' },
+            { val: '60%+', label: 'Endemic Island Fauna' }
+          ],
+          species: ['Komodo Dragon', 'Birds-of-Paradise', 'Tree Kangaroo', 'Babirusa', 'Coral Reef Sharks'],
+          threat: 'Commercial logging and island nickel/gold mining, rising sea levels and stronger cyclones, invasive predators on islands, and distant-water overfishing.',
+          solutions: [
+            'Support customary Indigenous land and sea tenure (Locally Managed Marine Areas) across Pacific villages.',
+            'Deploy satellite vessel monitoring to curb illegal tuna fishing and fund island economies.',
+            'Invest in mangrove buffers and island biosecurity to protect endemic birds and turtle nesting beaches.'
+          ],
+          priorityNote: 'Customary Indigenous stewardship in Wallacea, New Guinea, and the Pacific Islands is a proven conservation model.',
+          meters: [
+            { label: 'Unique Island Endemism', pct: 95 },
+            { label: 'Sea-Level & Cyclone Exposure', pct: 93 },
+            { label: 'Indigenous Stewardship Strength', pct: 91 }
+          ],
+          image: {
+            src: 'https://upload.wikimedia.org/wikipedia/commons/6/6d/Map_of_Sunda_and_Sahul.svg',
+            fallback: 'https://placehold.co/760x480/efeae0/0b2922?text=Map+of+Sunda+and+Sahul',
+            mode: 'contain-mode',
+            kicker: 'Featured Map • Biogeographic Shelves',
+            title: 'Map of Sunda and Sahul Biogeographic Shelves',
+            caption: "Deep ocean trenches along Wallace's Line separate Sunda from Wallacea and Sahul (New Guinea & Australia), creating one of Earth's richest island evolutionary zones.",
+            credit: 'Source: Wikimedia Commons'
+          }
+        }
+      ];
+
+      /* ----------------------------------------------------------------------
+         5. DYNAMIC 6-HOTSPOT EXPLORER + WORLD MAP INSPECTOR SYNC
+         ---------------------------------------------------------------------- */
+      let activeHotspot = HOTSPOTS_DATA[0];
+      const hotspotTabsNav = document.getElementById('hotspotTabsNav');
+      const hotspotPanelContainer = document.getElementById('hotspotPanelContainer');
+      const mapQuickStrip = document.getElementById('mapQuickStrip');
+
+      const inspectorStatus = document.getElementById('inspectorStatus');
+      const inspectorCoords = document.getElementById('inspectorCoords');
+      const inspectorTitle = document.getElementById('inspectorTitle');
+      const inspectorDesc = document.getElementById('inspectorDesc');
+      const inspectorScope = document.getElementById('inspectorScope');
+      const inspectorSpecies = document.getElementById('inspectorSpecies');
+      const inspectorThreat = document.getElementById('inspectorThreat');
+      const inspectorJumpBtn = document.getElementById('inspectorJumpBtn');
+
+      function updateMapInspector(hotspot) {
+        activeHotspot = hotspot;
+        if (inspectorStatus) inspectorStatus.textContent = hotspot.tag;
+        if (inspectorCoords) inspectorCoords.textContent = hotspot.coordsLabel;
+        if (inspectorTitle) inspectorTitle.textContent = hotspot.name;
+        if (inspectorDesc) inspectorDesc.textContent = hotspot.desc;
+        if (inspectorScope) inspectorScope.textContent = hotspot.scope;
+        if (inspectorSpecies) inspectorSpecies.textContent = hotspot.species.join(', ');
+        if (inspectorThreat) inspectorThreat.textContent = hotspot.threat;
+        if (mapQuickStrip) {
+          mapQuickStrip.querySelectorAll('.quick-pin-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.id === hotspot.id);
+          });
+        }
+      }
+
+      function renderHotspotDetail(hotspotId, flashHighlight = false) {
+        const h = HOTSPOTS_DATA.find(item => item.id === hotspotId) || HOTSPOTS_DATA[0];
+        if (hotspotTabsNav) {
+          hotspotTabsNav.querySelectorAll('.tab-btn').forEach(btn => {
+            const isActive = btn.dataset.tab === h.id;
+            btn.classList.toggle('active', isActive);
+            btn.setAttribute('aria-selected', String(isActive));
+          });
+        }
+        if (!hotspotPanelContainer) return;
+
+        const isCover = h.image.mode === 'cover-mode';
+        hotspotPanelContainer.innerHTML = `
+          <div class="hotspot-panel ${flashHighlight ? 'highlight-pulse' : ''}" id="activeHotspotCard">
+            <div>
+              <span class="hotspot-tag">${h.tag}</span>
+              <h3>${h.name}</h3>
+              <div class="hotspot-coords-line">Coordinates: ${h.coordsLabel} &bull; Scope: ${h.scope}</div>
+              <p>${h.desc}</p>
+
+              <div class="hotspot-quick-stats">
+                ${h.metrics.map(m => `<div class="hotspot-stat-pill"><strong>${m.val}</strong><span>${m.label}</span></div>`).join('')}
+              </div>
+
+              <div class="species-chips">
+                ${h.species.map(sp => `<span class="species-chip">${sp}</span>`).join('')}
+              </div>
+
+              <div class="threat-box"><strong>Primary Threats:</strong> ${h.threat}</div>
+
+              <div class="solutions-box">
+                <strong>Conservation Solutions &amp; Economic Balance:</strong>
+                <ul>${h.solutions.map(s => `<li>${s}</li>`).join('')}</ul>
+              </div>
+
+              <button type="button" class="back-to-map-btn" id="locateHotspotOnMapBtn" style="margin-top:1.2rem;">
+                Locate on World Map &uarr;
+              </button>
+            </div>
+
+            <div class="hotspot-right-stack">
+              <div class="priority-card">
+                <div class="priority-card-head">
+                  <strong style="font-size: 0.94rem;">Conservation Priority Meters</strong>
+                  <span class="priority-badge">${h.badge}</span>
+                </div>
+                <p style="font-size: 0.81rem; color: #cde0db;">${h.priorityNote}</p>
+                <div class="meter-group">
+                  ${h.meters.map(m => `
+                    <div>
+                      <div class="meter-item-top"><span>${m.label}</span><span>${m.pct}%</span></div>
+                      <div class="meter-track"><div class="meter-fill" style="width:${m.pct}%;"></div></div>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+
+              <article class="photo-feature-card">
+                <figure class="photo-figure">
+                  <div class="photo-frame ${isCover ? '' : 'contain-mode'} lightbox-trigger"
+                       ${isCover ? 'style="height: 255px;"' : ''}
+                       role="button" tabindex="0"
+                       aria-label="Enlarge ${h.image.title}"
+                       data-src="${h.image.src}"
+                       data-title="${h.image.title}"
+                       data-caption="${h.image.caption}"
+                       data-credit="${h.image.credit}">
+                    <img src="${h.image.src}" alt="${h.image.title}" referrerpolicy="no-referrer"
+                         onerror="this.onerror=null;this.src='${h.image.fallback}';" />
+                    <span class="zoom-pill">&#128269; Click to Zoom</span>
+                  </div>
+                  <figcaption class="photo-caption-box">
+                    <span class="photo-kicker">${h.image.kicker}</span>
+                    <div class="photo-caption-title">${h.image.title}</div>
+                    <p class="photo-caption-text">${h.image.caption}</p>
+                    <div class="photo-credit">${h.image.credit}</div>
+                  </figcaption>
+                </figure>
+              </article>
+            </div>
+          </div>
+        `;
+
+        const locateBtn = document.getElementById('locateHotspotOnMapBtn');
+        if (locateBtn) {
+          locateBtn.addEventListener('click', () => {
+            updateMapInspector(h);
+            const mapSec = document.getElementById('world-map');
+            if (mapSec) mapSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          });
+        }
+      }
+
+      if (hotspotTabsNav) {
+        hotspotTabsNav.innerHTML = HOTSPOTS_DATA.map((h, i) => `
+          <button type="button" class="tab-btn ${i === 0 ? 'active' : ''}" data-tab="${h.id}" role="tab" aria-selected="${i === 0}">${h.shortLabel}</button>
+        `).join('');
+        hotspotTabsNav.querySelectorAll('.tab-btn').forEach(btn => {
+          btn.addEventListener('click', () => renderHotspotDetail(btn.dataset.tab, false));
+        });
+      }
+
+      if (mapQuickStrip) {
+        mapQuickStrip.innerHTML = HOTSPOTS_DATA.map((h, i) => `
+          <button type="button" class="quick-pin-btn ${i === 0 ? 'active' : ''}" data-id="${h.id}">
+            <span class="quick-pin-num">${h.num}</span><span>${h.name}</span>
+          </button>
+        `).join('');
+        mapQuickStrip.querySelectorAll('.quick-pin-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const found = HOTSPOTS_DATA.find(item => item.id === btn.dataset.id);
+            if (found) updateMapInspector(found);
+          });
+        });
+      }
+
+      if (inspectorJumpBtn) {
+        inspectorJumpBtn.addEventListener('click', () => {
+          renderHotspotDetail(activeHotspot.id, true);
+          const sec = document.getElementById('hotspots');
+          if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      }
+
+      updateMapInspector(HOTSPOTS_DATA[0]);
+      renderHotspotDetail(HOTSPOTS_DATA[0].id, false);
+
+      /* ----------------------------------------------------------------------
+         6. INTERACTIVE PACIFIC-CENTERED WORLD MAP (D3 + TOPOJSON + FALLBACK)
+         ---------------------------------------------------------------------- */
+      const apacIds = new Set([
+        '156','392','410','408','496','158','608','360','458','704','764','104',
+        '116','418','702','096','626','356','586','050','144','524','064','036',
+        '554','598','242','090','548','540','882','296','583','584','585','776','798','520','462','004'
+      ]);
+      const megadiverseIds = new Set(['608','360','458','598','036','356','156']);
+
+      function renderOfflineWorldMapFallback(container) {
+        const fallbackPositions = [
+          { h: HOTSPOTS_DATA[0], x: 460, y: 268 },
+          { h: HOTSPOTS_DATA[1], x: 425, y: 315 },
+          { h: HOTSPOTS_DATA[2], x: 392, y: 252 },
+          { h: HOTSPOTS_DATA[3], x: 376, y: 222 },
+          { h: HOTSPOTS_DATA[4], x: 565, y: 400 },
+          { h: HOTSPOTS_DATA[5], x: 520, y: 332 }
+        ];
+        const svgEl = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svgEl.setAttribute('viewBox', '0 0 960 560');
+        svgEl.innerHTML = `
+          <rect width="960" height="560" fill="#072226"/>
+          <g stroke="rgba(255,255,255,0.08)" fill="none">
+            <ellipse cx="480" cy="280" rx="445" ry="250"/>
+            <line x1="35" y1="280" x2="925" y2="280"/><line x1="480" y1="30" x2="480" y2="530"/>
+          </g>
+          <text x="480" y="52" text-anchor="middle" fill="#f6cf7f" font-family="Plus Jakarta Sans, sans-serif" font-size="13" font-weight="800">ASIA-PACIFIC INTERACTIVE MAP (OFFLINE FALLBACK)</text>
+          <path d="M235,125 L470,115 L520,215 L420,270 L325,255 L260,210 Z" fill="#1f8a77" stroke="#072226" stroke-width="1.5"/>
+          <path d="M448,252 L472,258 L466,294 L444,288 Z" fill="#d95340" stroke="#ffffff" stroke-width="1.5"/>
+          <path d="M402,306 L538,318 L528,345 L398,334 Z" fill="#e0a332" stroke="#072226" stroke-width="1.5"/>
+          <path d="M468,376 L588,370 L608,456 L488,466 L458,424 Z" fill="#e0a332" stroke="#072226" stroke-width="1.5"/>
+          ${fallbackPositions.map(p => `
+            <g class="fb-pin" data-id="${p.h.id}" transform="translate(${p.x},${p.y})" style="cursor:pointer;">
+              <circle r="11" fill="#d95340" stroke="#f6cf7f" stroke-width="2"/>
+              <text text-anchor="middle" dy="0.35em" fill="#ffffff" font-family="Plus Jakarta Sans, sans-serif" font-size="10" font-weight="800">${p.h.num}</text>
+            </g>
+          `).join('')}
+        `;
+        container.appendChild(svgEl);
+        svgEl.querySelectorAll('.fb-pin').forEach(g => {
+          g.addEventListener('click', () => {
+            const found = HOTSPOTS_DATA.find(item => item.id === g.dataset.id);
+            if (found) updateMapInspector(found);
+          });
+        });
+      }
+
+      async function initWorldMap() {
+        const container = document.getElementById('worldMapContainer');
+        const tooltip = document.getElementById('mapTooltip');
+        if (!container) return;
+        if (typeof d3 === 'undefined' || typeof topojson === 'undefined') {
+          renderOfflineWorldMapFallback(container);
+          return;
+        }
+        try {
+          const world = await d3.json('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json');
+          const countries = topojson.feature(world, world.objects.countries).features;
+          const width = 960, height = 560;
+          let highlightMegadiverse = true;
+          let showPins = true;
+
+          const projection = d3.geoNaturalEarth1().rotate([-130, 0]).fitExtent([[18, 18], [width - 18, height - 18]], { type: 'Sphere' });
+          const path = d3.geoPath(projection);
+          const svg = d3.select(container).append('svg').attr('viewBox', `0 0 ${width} ${height}`);
+          const mapGroup = svg.append('g');
+
+          mapGroup.append('path').datum({ type: 'Sphere' }).attr('d', path).attr('fill', '#092d33').attr('stroke', 'rgba(255,255,255,0.16)').attr('stroke-width', 1.2);
+          mapGroup.append('path').datum(d3.geoGraticule10()).attr('d', path).attr('fill', 'none').attr('stroke', 'rgba(255,255,255,0.07)').attr('stroke-width', 0.7);
+
+          const getFill = (d) => {
+            const id = String(d.id).padStart(3, '0');
+            if (highlightMegadiverse && megadiverseIds.has(id)) return '#e0a332';
+            if (apacIds.has(id)) return '#1f8a77';
+            return '#21423b';
+          };
+
+          const countryPaths = mapGroup.selectAll('.map-country')
+            .data(countries).enter().append('path')
+            .attr('class', 'map-country').attr('d', path).attr('fill', getFill)
+            .attr('stroke', d => String(d.id).padStart(3, '0') === '608' ? '#ffffff' : 'rgba(7,34,38,0.75)')
+            .attr('stroke-width', d => String(d.id).padStart(3, '0') === '608' ? 1.2 : 0.6)
+            .on('mousemove', (event, d) => {
+              if (!tooltip) return;
+              const id = String(d.id).padStart(3, '0');
+              const name = (d.properties && d.properties.name) || 'Country / Territory';
+              let tag = 'Outside Asia-Pacific';
+              if (id === '608') tag = 'Asia-Pacific • Megadiverse Spotlight';
+              else if (megadiverseIds.has(id)) tag = 'Asia-Pacific • Global Megadiverse Nation';
+              else if (apacIds.has(id)) tag = 'Asia-Pacific Region';
+              const rect = container.getBoundingClientRect();
+              tooltip.innerHTML = `<strong>${name}</strong><br><span class="map-tooltip-tag">${tag}</span>`;
+              tooltip.style.left = (event.clientX - rect.left) + 'px';
+              tooltip.style.top = (event.clientY - rect.top) + 'px';
+              tooltip.classList.add('visible');
+            })
+            .on('mouseleave', () => { if (tooltip) tooltip.classList.remove('visible'); });
+
+          // Pulsing Philippines spotlight ring
+          const phPt = projection([121.8, 12.8]);
+          if (phPt) {
+            mapGroup.append('circle').attr('cx', phPt[0]).attr('cy', phPt[1]).attr('r', 10)
+              .attr('fill', 'none').attr('stroke', '#d95340').attr('stroke-width', 2.2)
+              .attr('pointer-events', 'none').attr('class', 'pin-pulse-ring');
+          }
+
+          // 6 Numbered Hotspot Pins
+          const pinsLayer = mapGroup.append('g');
+          const pinGroups = pinsLayer.selectAll('.hotspot-pin')
+            .data(HOTSPOTS_DATA).enter().append('g')
+            .attr('transform', d => { const p = projection(d.coords); return `translate(${p[0]},${p[1]})`; })
+            .style('cursor', 'pointer')
+            .on('click', (event, d) => { event.stopPropagation(); updateMapInspector(d); })
+            .on('mousemove', (event, d) => {
+              if (!tooltip) return;
+              const rect = container.getBoundingClientRect();
+              tooltip.innerHTML = `<strong>#${d.num} ${d.name}</strong><br><span class="map-tooltip-tag">Click pin to inspect hotspot</span>`;
+              tooltip.style.left = (event.clientX - rect.left) + 'px';
+              tooltip.style.top = (event.clientY - rect.top) + 'px';
+              tooltip.classList.add('visible');
+            })
+            .on('mouseleave', () => { if (tooltip) tooltip.classList.remove('visible'); });
+
+          pinGroups.append('circle').attr('r', 10).attr('fill', 'rgba(217,83,64,0.35)').attr('class', 'pin-pulse-ring');
+          pinGroups.append('circle').attr('r', 8.5).attr('fill', '#d95340').attr('stroke', '#f6cf7f').attr('stroke-width', 1.8);
+          pinGroups.append('text').attr('text-anchor', 'middle').attr('dy', '0.35em').attr('fill', '#ffffff')
+            .attr('font-family', 'Plus Jakarta Sans, sans-serif').attr('font-size', '9px').attr('font-weight', '800').text(d => d.num);
+
+          const zoom = d3.zoom().scaleExtent([1, 6]).on('zoom', e => mapGroup.attr('transform', e.transform));
+          svg.call(zoom);
+
+          const btnWorldView = document.getElementById('btnWorldView');
+          const btnApacZoom = document.getElementById('btnApacZoom');
+          const btnMapZoomIn = document.getElementById('btnMapZoomIn');
+          const btnMapZoomOut = document.getElementById('btnMapZoomOut');
+          const btnMapReset = document.getElementById('btnMapReset');
+          const btnToggleMega = document.getElementById('btnToggleMegadiverse');
+          const btnTogglePins = document.getElementById('btnTogglePins');
+
+          const resetWorld = () => {
+            if (btnWorldView) btnWorldView.classList.add('active');
+            if (btnApacZoom) btnApacZoom.classList.remove('active');
+            svg.transition().duration(700).call(zoom.transform, d3.zoomIdentity);
+          };
+          const zoomApac = () => {
+            if (btnApacZoom) btnApacZoom.classList.add('active');
+            if (btnWorldView) btnWorldView.classList.remove('active');
+            const c = projection([125, 8]);
+            const s = 2.25;
+            svg.transition().duration(750).call(zoom.transform, d3.zoomIdentity.translate(width / 2 - c[0] * s, height / 2 - c[1] * s).scale(s));
+          };
+
+          if (btnWorldView) btnWorldView.addEventListener('click', resetWorld);
+          if (btnMapReset) btnMapReset.addEventListener('click', resetWorld);
+          if (btnApacZoom) btnApacZoom.addEventListener('click', zoomApac);
+          if (btnMapZoomIn) btnMapZoomIn.addEventListener('click', () => svg.transition().duration(300).call(zoom.scaleBy, 1.45));
+          if (btnMapZoomOut) btnMapZoomOut.addEventListener('click', () => svg.transition().duration(300).call(zoom.scaleBy, 0.7));
+          if (btnToggleMega) {
+            btnToggleMega.addEventListener('click', () => {
+              highlightMegadiverse = !highlightMegadiverse;
+              btnToggleMega.classList.toggle('active', highlightMegadiverse);
+              btnToggleMega.setAttribute('aria-pressed', String(highlightMegadiverse));
+              countryPaths.transition().duration(240).attr('fill', getFill);
+            });
+          }
+          if (btnTogglePins) {
+            btnTogglePins.addEventListener('click', () => {
+              showPins = !showPins;
+              btnTogglePins.classList.toggle('active', showPins);
+              btnTogglePins.setAttribute('aria-pressed', String(showPins));
+              pinsLayer.style('display', showPins ? null : 'none');
+            });
+          }
+        } catch (err) {
+          renderOfflineWorldMapFallback(container);
+        }
+      }
+      initWorldMap();
+
+      /* ----------------------------------------------------------------------
+         7. IUCN "BIG KILLERS" THREAT EXPLORER (7 COLOR-CODED EMOJI DRIVERS)
+         ---------------------------------------------------------------------- */
+      const killersData = [
+        { emoji: '🪓', name: 'Over-Exploitation', count: 6241, pct: 100, color: '#d95340', colorLight: '#f07c6b', tint: '#fdeceb',
+          subthreats: ['Logging (4,049)', 'Hunting (1,680)', 'Fishing (1,118)', 'Gathering Plants (557)'],
+          example: 'Illegal logging in Philippine and Bornean rainforests alongside unsustainable reef fishing removes wildlife faster than natural populations can recover.' },
+        { emoji: '🌾', name: 'Agricultural Activity', count: 5407, pct: 87, color: '#d49424', colorLight: '#f0ba54', tint: '#fef5e0',
+          subthreats: ['Crop Farming (4,692)', 'Livestock Farming (2,267)', 'Timber Plantations (730)', 'Aquaculture (112)'],
+          example: 'Clearing upland forests for monoculture plantations and converting coastal mangroves into commercial fishponds destroys breeding habitats for endemic wildlife.' },
+        { emoji: '🏙️', name: 'Urban Development', count: 3014, pct: 48, color: '#4f5d95', colorLight: '#7b8ac4', tint: '#eceff8',
+          subthreats: ['Housing (2,616)', 'Tourism & Recreation (950)', 'Industrial Areas (907)'],
+          example: 'Unplanned coastal sprawl, subdivisions, and beach resorts encroach on mountain watersheds, floodplains, and mangrove buffer zones.' },
+        { emoji: '🦠', name: 'Invasion & Disease', count: 2298, pct: 37, color: '#8e44ad', colorLight: '#b36fd1', tint: '#f6edf9',
+          subthreats: ['Invasive Species (2,084)', 'Problematic Native Species (264)', 'Introduced Genetics (14)'],
+          example: 'Introduced freshwater species and invasive island predators outcompete native wildlife across the Philippines and Pacific archipelagos.' },
+        { emoji: '🛢️', name: 'Pollution', count: 1901, pct: 30, color: '#0f766e', colorLight: '#28a99e', tint: '#e6f6f4',
+          subthreats: ['Agricultural Runoff (1,523)', 'Domestic Waste (879)', 'Industrial Waste (807)', 'Airborne (454)'],
+          example: 'Coastal plastic waste, untreated domestic sewage, and mining/fertilizer runoff smother Southeast Asian coral reefs and threaten traditional fishers (see Marine Plastic Showcase below).',
+          hasPhoto: true },
+        { emoji: '🔥', name: 'System Modification', count: 1865, pct: 30, color: '#e67e22', colorLight: '#f5a153', tint: '#fef2e6',
+          subthreats: ['Fires (1,269)', 'Dams & Water Management (562)', 'Other (167)'],
+          example: 'Hydropower dams block migratory fish along the Mekong River, while human-set fires ("kaingin") degrade tropical drylands and peat forests.' },
+        { emoji: '🌡️', name: 'Climate Change', count: 1688, pct: 27, color: '#c0392b', colorLight: '#e66457', tint: '#fcebea',
+          subthreats: ['Storms & Flooding (716)', 'Habitat Modification (685)', 'Extreme Heat (578)', 'Drought (347)'],
+          example: 'Marine heatwaves trigger mass coral bleaching across the Coral Triangle and Great Barrier Reef while stronger typhoons and droughts stress island habitats.' }
+      ];
+
+      const killersList = document.getElementById('killersList');
+      const killerDetailPanel = document.getElementById('killerDetailPanel');
+
+      function selectKiller(idx) {
+        if (!killersList || !killerDetailPanel) return;
+        const k = killersData[idx];
+        killersList.querySelectorAll('.killer-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+        killerDetailPanel.style.setProperty('--killer-color', k.color);
+        killerDetailPanel.style.setProperty('--killer-tint', k.tint);
+        const photoNote = k.hasPhoto
+          ? `<div style="margin-top:0.8rem; padding:0.65rem 0.85rem; border-radius:10px; background:rgba(212,148,36,0.16); border:1px solid rgba(246,207,127,0.35); font-size:0.8rem; color:#f8da91;">
+               <strong>Marine Plastic Showcase:</strong> View the coastal plastic pollution evidence and WWF-CTI report right below.
+             </div>`
+          : '';
+        killerDetailPanel.innerHTML = `
+          <span class="killer-metric-badge">${k.count.toLocaleString()} Threatened Species Affected</span>
+          <div class="killer-detail-head">
+            <span class="killer-detail-emoji" aria-hidden="true">${k.emoji}</span>
+            <h3>${k.name}</h3>
+          </div>
+          <p style="font-size:0.9rem; color:#d2e4df;">${k.example}</p>
+          <div class="subthreat-chips">${k.subthreats.map(s => `<span class="subthreat-chip">${s}</span>`).join('')}</div>
+          ${photoNote}
+          <div class="overlap-note"><strong>Compounding Risk:</strong> Over <strong>80%</strong> of assessed IUCN Red List species face multiple threats simultaneously.</div>
+        `;
+      }
+
+      if (killersList) {
+        killersList.innerHTML = killersData.map((k, idx) => `
+          <button type="button" class="killer-btn ${idx === 0 ? 'active' : ''}" data-idx="${idx}"
+                  style="--killer-color:${k.color}; --killer-color-light:${k.colorLight}; --killer-tint:${k.tint};">
+            <div class="killer-top">
+              <span class="killer-name-wrap">
+                <span class="killer-emoji-pill" aria-hidden="true">${k.emoji}</span>
+                <span>${k.name}</span>
+              </span>
+              <span class="killer-count">${k.count.toLocaleString()} species</span>
+            </div>
+            <div class="killer-bar-bg"><div class="killer-bar-fill" style="width:${k.pct}%;"></div></div>
+          </button>
+        `).join('');
+        killersList.querySelectorAll('.killer-btn').forEach(btn => {
+          btn.addEventListener('click', () => selectKiller(parseInt(btn.dataset.idx, 10)));
+        });
+        selectKiller(0);
+      }
+
+      const jumpToPollutionBtn = document.getElementById('jumpToPollutionBtn');
+      if (jumpToPollutionBtn) {
+        jumpToPollutionBtn.addEventListener('click', () => {
+          selectKiller(4);
+          const sec = document.getElementById('killers');
+          if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      }
+
+      /* ----------------------------------------------------------------------
+         8. 4-PILLAR ACCORDION, STUDENT PLEDGE & 3-QUESTION MINI-QUIZ
+         ---------------------------------------------------------------------- */
+      document.querySelectorAll('.accordion-trigger').forEach(trigger => {
+        trigger.addEventListener('click', () => {
+          const item = trigger.parentElement;
+          const body = item.querySelector('.accordion-body');
+          const isOpen = item.classList.contains('open');
+          item.classList.toggle('open', !isOpen);
+          trigger.setAttribute('aria-expanded', String(!isOpen));
+          body.style.maxHeight = isOpen ? null : body.scrollHeight + 'px';
+        });
+      });
+
+      const pledgeCbs = document.querySelectorAll('.pledge-cb');
+      const pledgeFill = document.getElementById('pledgeFill');
+      const pledgePercent = document.getElementById('pledgePercent');
+      const pledgeBadge = document.getElementById('pledgeBadge');
+      const pledgeFeedback = document.getElementById('pledgeFeedback');
+
+      pledgeCbs.forEach(cb => cb.addEventListener('change', () => {
+        const total = pledgeCbs.length;
+        const checked = Array.from(pledgeCbs).filter(c => c.checked).length;
+        const pct = Math.round((checked / total) * 100);
+        if (pledgeFill) pledgeFill.style.width = pct + '%';
+        if (pledgePercent) pledgePercent.textContent = `${pct}% (${checked}/${total})`;
+        if (pledgeBadge) pledgeBadge.classList.toggle('champion', checked === total);
+
+        const states = [
+          ['Badge: Starting Out', 'Check items above to unlock your Asia-Pacific Biodiversity Conservation badge!'],
+          ['Badge: Eco-Explorer', 'Great start! Everyday habits lower plastic and habitat pressure on reefs and forests.'],
+          ['Badge: Reef & Forest Ally', 'Strong commitment! You are helping safeguard local food systems and biodiversity.'],
+          ['Badge: Conservation Steward', 'Almost there! One more habit unlocks the highest Asia-Pacific biodiversity badge.'],
+          ['Badge: Asia-Pacific Biodiversity Champion', '100% Completed! Thank you for pledging to protect Asia-Pacific ecosystems and livelihoods.']
+        ];
+        const tier = checked === 0 ? 0 : checked <= 2 ? 1 : checked <= 4 ? 2 : checked < total ? 3 : 4;
+        if (pledgeBadge) pledgeBadge.textContent = states[tier][0];
+        if (pledgeFeedback) pledgeFeedback.textContent = states[tier][1];
+      }));
+
+      const quizQuestions = document.querySelectorAll('.quiz-q');
+      const quizScoreText = document.getElementById('quizScoreText');
+      const quizReset = document.getElementById('quizReset');
+      let score = 0;
+
+      quizQuestions.forEach(q => {
+        const correctIdx = q.dataset.answer;
+        const options = q.querySelectorAll('.quiz-opt');
+        const explain = q.querySelector('.quiz-explain');
+        options.forEach(opt => {
+          opt.addEventListener('click', () => {
+            if (q.dataset.answered === 'true') return;
+            q.dataset.answered = 'true';
+            if (opt.dataset.idx === correctIdx) { opt.classList.add('correct'); score++; }
+            else { opt.classList.add('wrong'); options[correctIdx].classList.add('correct'); }
+            options.forEach(o => { o.disabled = true; });
+            if (explain) explain.style.display = 'block';
+            if (quizScoreText) quizScoreText.textContent = `Score: ${score} / ${quizQuestions.length}`;
+          });
+        });
+      });
+
+      if (quizReset) {
+        quizReset.addEventListener('click', () => {
+          score = 0;
+          if (quizScoreText) quizScoreText.textContent = `Score: 0 / ${quizQuestions.length}`;
+          quizQuestions.forEach(q => {
+            q.dataset.answered = 'false';
+            const explain = q.querySelector('.quiz-explain');
+            if (explain) explain.style.display = 'none';
+            q.querySelectorAll('.quiz-opt').forEach(o => { o.disabled = false; o.classList.remove('correct', 'wrong'); });
+          });
+        });
+      }
+
+      /* ----------------------------------------------------------------------
+         9. ZOOMABLE IMAGE LIGHTBOX MODAL (EVENT DELEGATION + 50%–300% ZOOM)
+         ---------------------------------------------------------------------- */
+      const lightboxModal = document.getElementById('lightboxModal');
+      const lightboxViewport = document.getElementById('lightboxViewport');
+      const lightboxImg = document.getElementById('lightboxImg');
+      const lightboxTitle = document.getElementById('lightboxTitle');
+      const lightboxCaption = document.getElementById('lightboxCaption');
+      const lightboxCredit = document.getElementById('lightboxCredit');
+      const lightboxClose = document.getElementById('lightboxClose');
+      const lbZoomIn = document.getElementById('lbZoomIn');
+      const lbZoomOut = document.getElementById('lbZoomOut');
+      const lbZoomReset = document.getElementById('lbZoomReset');
+      const lbZoomReadout = document.getElementById('lbZoomReadout');
+
+      let zoomPercent = 100;
+      let baseFitWidth = 0;
+
+      function applyLightboxZoom(newPercent) {
+        zoomPercent = Math.max(50, Math.min(300, Math.round(newPercent / 25) * 25));
+        if (lbZoomReadout) lbZoomReadout.textContent = zoomPercent + '%';
+        if (lbZoomOut) lbZoomOut.disabled = zoomPercent <= 50;
+        if (lbZoomIn) lbZoomIn.disabled = zoomPercent >= 300;
+        if (!lightboxImg) return;
+
+        if (zoomPercent === 100) {
+          lightboxImg.classList.remove('is-zoomed');
+          lightboxImg.style.width = '';
+          lightboxImg.style.height = '';
+        } else {
+          if (!baseFitWidth && lightboxImg.clientWidth > 0) {
+            baseFitWidth = lightboxImg.clientWidth;
+          }
+          const refWidth = baseFitWidth || (lightboxViewport ? lightboxViewport.clientWidth * 0.7 : 640);
+          lightboxImg.classList.toggle('is-zoomed', zoomPercent > 100);
+          lightboxImg.style.width = Math.round(refWidth * (zoomPercent / 100)) + 'px';
+          lightboxImg.style.height = 'auto';
+        }
+      }
+
+      function openLightbox(trigger) {
+        if (!lightboxModal || !lightboxImg) return;
+        baseFitWidth = 0;
+        lightboxImg.classList.remove('is-zoomed');
+        lightboxImg.style.width = '';
+        lightboxImg.style.height = '';
+        lightboxImg.src = trigger.dataset.src || '';
+        lightboxImg.alt = trigger.dataset.title || 'Enlarged visual evidence';
+        if (lightboxTitle) lightboxTitle.textContent = trigger.dataset.title || '';
+        if (lightboxCaption) lightboxCaption.textContent = trigger.dataset.caption || '';
+        if (lightboxCredit) lightboxCredit.textContent = trigger.dataset.credit || '';
+        lightboxModal.classList.add('open');
+        lightboxModal.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+        applyLightboxZoom(100);
+      }
+
+      function closeLightbox() {
+        if (!lightboxModal) return;
+        lightboxModal.classList.remove('open');
+        lightboxModal.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = '';
+        applyLightboxZoom(100);
+      }
+
+      if (lightboxImg) {
+        lightboxImg.addEventListener('load', () => {
+          if (zoomPercent === 100) baseFitWidth = lightboxImg.clientWidth;
+        });
+        lightboxImg.addEventListener('click', (e) => {
+          e.stopPropagation();
+          applyLightboxZoom(zoomPercent === 100 ? 175 : 100);
+        });
+      }
+
+      if (lbZoomIn) lbZoomIn.addEventListener('click', () => applyLightboxZoom(zoomPercent + 25));
+      if (lbZoomOut) lbZoomOut.addEventListener('click', () => applyLightboxZoom(zoomPercent - 25));
+      if (lbZoomReset) lbZoomReset.addEventListener('click', () => applyLightboxZoom(100));
+      if (lightboxClose) lightboxClose.addEventListener('click', closeLightbox);
+
+      if (lightboxViewport) {
+        lightboxViewport.addEventListener('wheel', (e) => {
+          if (!lightboxModal || !lightboxModal.classList.contains('open')) return;
+          e.preventDefault();
+          applyLightboxZoom(zoomPercent + (e.deltaY < 0 ? 25 : -25));
+        }, { passive: false });
+      }
+
+      if (lightboxModal) {
+        lightboxModal.addEventListener('click', (e) => {
+          if (e.target === lightboxModal) closeLightbox();
+        });
+      }
+
+      // Event Delegation so static AND dynamically rendered hotspot images always open the Lightbox
+      document.addEventListener('click', (e) => {
+        const trigger = e.target.closest('.lightbox-trigger');
+        if (trigger) openLightbox(trigger);
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (lightboxModal && lightboxModal.classList.contains('open')) {
+          if (e.key === 'Escape') closeLightbox();
+          else if (e.key === '+' || e.key === '=') applyLightboxZoom(zoomPercent + 25);
+          else if (e.key === '-' || e.key === '_') applyLightboxZoom(zoomPercent - 25);
+          else if (e.key === '0') applyLightboxZoom(100);
+          return;
+        }
+        if ((e.key === 'Enter' || e.key === ' ') && document.activeElement && document.activeElement.classList.contains('lightbox-trigger')) {
+          e.preventDefault();
+          openLightbox(document.activeElement);
+        }
+      });
+    });
+  </script>
+</body>
+</html>Single-File Responsive Website
